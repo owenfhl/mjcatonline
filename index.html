@@ -42,14 +42,17 @@
     padding: 0;
     width: 100%;
     height: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100dvh;
     position: fixed;
     inset: 0;
     overflow: hidden;
     overscroll-behavior: none;
     touch-action: manipulation;
     font-family: "Inter", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
-    background-color: #07291c;
     background: radial-gradient(circle at 50% 35%, #166534 0%, #0b3b27 48%, #041911 100%);
+    background-color: #041911;
     color: #f8fafc;
   }
 
@@ -57,15 +60,21 @@
   .mj-entry {
     position: fixed;
     inset: 0;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100dvh;
     z-index: 100;
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    justify-content: safe center;
+    -webkit-overflow-scrolling: touch;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     overflow-y: auto;
     background:
       radial-gradient(circle at 50% 18%, rgba(253, 224, 71, 0.14) 0%, rgba(0, 0, 0, 0) 48%),
       radial-gradient(circle at 50% 50%, #14532d 0%, #0a3423 55%, #04160f 100%);
+    background-color: #04160f;
   }
   .mj-entry::before {
     content: "";
@@ -9130,8 +9139,14 @@ function evaluateThirteenOrphan(counts, hand) {
 
   detail.push({ id: 'thirteenOrphan', name: '十三幺', fan: 100, cat: '大牌', detail: '齊集 13 種么九字牌 + 1 對眼 + 1 坎' });
 
-  totalFan += 10;
-  detail.push({ id: 'thirteenFly', name: '十三飛', fan: 10, cat: '大牌', detail: '十三幺 + 十三飛' });
+  // 十三飛：叫胡時（16 張）十三種幺九字牌各一張（即食糊牌補成該對眼）
+  const _winId13 = (typeof window !== 'undefined' && window.selectedWinTile && window.selectedWinTile.id) ? window.selectedWinTile.id : null;
+  const _orphans13 = ['east','south','west','north','chung','fat','bak','wan1','wan9','tong1','tong9','so1','so9'];
+  const _is13Fly = !!(_winId13 && _orphans13.includes(_winId13) && counts[_winId13] === 2);
+  if (_is13Fly) {
+    totalFan += 10;
+    detail.push({ id: 'thirteenFly', name: '十三飛', fan: 10, cat: '大牌', detail: '叫胡時十三種幺九各一張（食糊補成對眼）' });
+  }
 
   const { winds, dragons, redFlowers, blueFlowers } = hand;
   if (isMissingFive(counts)) {
@@ -9224,8 +9239,13 @@ function evaluateSixteenNoMatch(counts, hand) {
 
   detail.push({ id: 'sixteenNoMatch', name: '十六不搭', fan: 50, cat: '大牌', detail: '7 種字牌 + 三門各 3 張不搭數牌 + 1 對眼' });
 
-  totalFan += 10;
-  detail.push({ id: 'sixteenFly', name: '十六飛', fan: 10, cat: '大牌', detail: '十六不搭 + 十六飛' });
+  // 十六飛：叫胡時（16 張）每款牌各一隻（即食糊牌補成唯一對眼）
+  const _winId16 = (typeof window !== 'undefined' && window.selectedWinTile && window.selectedWinTile.id) ? window.selectedWinTile.id : null;
+  const _is16Fly = !!(_winId16 && counts[_winId16] === 2);
+  if (_is16Fly) {
+    totalFan += 10;
+    detail.push({ id: 'sixteenFly', name: '十六飛', fan: 10, cat: '大牌', detail: '叫胡時 16 張每樣各一隻（食糊補成對眼）' });
+  }
 
   if (isMissingFive(counts)) {
     totalFan += 5;
@@ -9343,8 +9363,13 @@ function evaluateLuckyGulu(counts, hand) {
     detail: '七對一刻（不計門清）'
   });
 
-  totalFan += 10;
-  detail.push({ id: 'eightFly', name: '八飛', fan: 10, cat: '大牌', detail: '嚦咕嚦咕 + 八飛' });
+  // 八飛：叫胡時（16 張）必須係 22222222（可有 4 隻計兩對），即食糊牌補成唯一 3 隻刻子
+  const _winId8 = (typeof window !== 'undefined' && window.selectedWinTile && window.selectedWinTile.id) ? window.selectedWinTile.id : null;
+  const _is8Fly = !!(_winId8 && counts[_winId8] === 3);
+  if (_is8Fly) {
+    totalFan += 10;
+    detail.push({ id: 'eightFly', name: '八飛', fan: 10, cat: '大牌', detail: '叫胡時為 22222222（含 4 張作兩對），食糊補成一刻' });
+  }
 
   const chainResults = detectLuckyGuluPairChains(counts);
   chainResults.forEach(r => {
@@ -10717,8 +10742,10 @@ function evaluateDecomposition(decomp, hand) {
   const threeMeetKeys = threeMeetData.threeMeetKeys;
   threeMeetData.results.forEach(r => dynamicDetails.push(r));
 
-  const sistersResult = detectSistersFromMelds(melds, threeMeetKeys);
-  if (sistersResult) dynamicDetails.push(sistersResult);
+  if (!isAllSisters) {
+    const sistersResult = detectSistersFromMelds(melds, threeMeetKeys);
+    if (sistersResult) dynamicDetails.push(sistersResult);
+  }
 
   detectPairHighFromMelds(melds, pair).forEach(r => dynamicDetails.push(r));
   detectBrothersFromMelds(melds, pair).forEach(r => dynamicDetails.push(r));
