@@ -2828,6 +2828,12 @@
     width:100%;height:100%;object-fit:contain;display:block;
   }
   #mjMeHand .mj-hand-tile:hover{transform:translateY(-4px);}
+  #mjMeHand .mj-hand-tile.chow-ban{opacity:.48;filter:grayscale(.45);cursor:not-allowed;}
+  #mjMeHand .mj-hand-tile.chow-ban::after{
+    content:"禁";position:absolute;top:2px;right:2px;
+    background:#dc2626;color:#fff;font-size:9px;font-weight:900;line-height:1;
+    padding:1px 3px;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none;
+  }
   #mjMeHand .mj-hand-tile.sel{
     transform:translateY(-10px) scale(1.06);
     filter:drop-shadow(0 0 8px rgba(255,214,64,.98)) drop-shadow(0 3px 5px rgba(0,0,0,.6));
@@ -4369,7 +4375,7 @@
       </div>
       <div class="mj-head-right">
         <span class="mj-chip turn" id="mjHeadTurn">等待中…</span>
-        <button type="button" class="mj-mini-btn" id="btnMjSettings" title="設定" style="padding:.28em .6em;">⚙️</button><button type="button" class="mj-mini-btn" id="btnMjLeaveGame">離開</button>
+        <button type="button" class="mj-mini-btn" id="btnMjLaiStatus" title="即時拉數" style="padding:.28em .6em;">🔥 拉</button><button type="button" class="mj-mini-btn" id="btnMjSettings" title="設定" style="padding:.28em .6em;">⚙️</button><button type="button" class="mj-mini-btn" id="btnMjLeaveGame">離開</button>
       </div>
     </div>
     <div class="mj-table" id="mjTable">
@@ -4455,6 +4461,37 @@
         </div>
         <div class="mj-set-foot">
           <button type="button" class="mj-mini-btn" id="btnMjSetDone">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mj-settings" id="mjLaiLiveModal" aria-hidden="true">
+      <div class="mj-set-card" style="max-width:420px;">
+        <div class="mj-set-head">
+          <span>🔥 即時拉／踢數情況</span>
+          <button type="button" class="mj-mini-btn" id="btnMjLaiLiveCloseX" style="padding:2px 8px;min-height:26px;">✕</button>
+        </div>
+        <div id="mjLaiLiveBody" style="max-height:54vh;overflow-y:auto;padding:4px 0;"></div>
+        <div style="font-size:10.5px;color:#fde68a;opacity:.85;margin-top:6px;text-align:center;">
+          💡 牌桌分數已即時預覽連拉數；拉／踢或斷纜時會自動按差額結算。
+        </div>
+        <div class="mj-set-foot">
+          <button type="button" class="mj-mini-btn" id="btnMjLaiLiveDone">關閉</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mj-settings" id="mjFinalRankModal" aria-hidden="true">
+      <div class="mj-set-card" style="max-width:440px;">
+        <div class="mj-set-head">
+          <span>🏆 牌局完結・四家實數排行榜</span>
+          <button type="button" class="mj-mini-btn" id="btnMjFinalRankCloseX" style="padding:2px 8px;min-height:26px;">✕</button>
+        </div>
+        <div id="mjFinalRankBody" style="max-height:58vh;overflow-y:auto;padding:4px 0;"></div>
+        <div class="mj-set-foot" style="gap:6px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" class="mj-mini-btn" id="btnMjFinalRankDetail" style="background:linear-gradient(180deg,#bae6fd,#38bdf8);color:#082f49;border-color:#0369a1;">查看明細</button>
+          <button type="button" class="mj-mini-btn" id="btnMjFinalRankCopy" style="background:linear-gradient(180deg,#fef08a,#f59e0b);color:#2b1605;border-color:#92400e;">📋 複製總結</button>
+          <button type="button" class="mj-mini-btn" id="btnMjFinalRankLeave" style="background:linear-gradient(180deg,#cbd5e1,#94a3b8);color:#0f172a;border-color:#475569;">離開牌局</button>
         </div>
       </div>
     </div>
@@ -10904,6 +10941,8 @@ let mjSelectedKey = '';
 let mjShownResultKey = '';
 let mjShownResultReadyKey = '';
 function mjIsDealerWon(prev, dealerSeat) {
+  // 流局亦視為莊家連莊（尾局流局會繼續連莊）
+  if (prev && prev.result && prev.result.type === 'draw') return true;
   return !!(prev && prev.result && prev.result.type === 'win' && Array.isArray(prev.result.winners) && prev.result.winners.some(w => w && w.seat === dealerSeat));
 }
 function mjNextReadyCount(room, game) {
@@ -11200,19 +11239,269 @@ function mjSwapPattern(n) {
   return out;
 }
 
-function mjAutoPickSwap(hand, count) {
-  const indexed = (hand || []).map((id, idx) => ({ id, idx }));
-  // 優先揀單張字牌／邊牌，盡量留住對子同搭子
-  const cntMap = {};
-  indexed.forEach(x => { cntMap[x.id] = (cntMap[x.id] || 0) + 1; });
-  indexed.sort((a, b) => {
-    const ca = cntMap[a.id] || 1, cb = cntMap[b.id] || 1;
-    if (ca !== cb) return ca - cb;
-    const mjIsHonorSwap = id => (typeof TILE_MAP !== 'undefined' && TILE_MAP[id] ? TILE_MAP[id].type === 'honor' : ['east','south','west','north','chung','fat','bak'].includes(id));
-    const ha = (mjIsHonorSwap(a.id) ? 0 : 1), hb = (mjIsHonorSwap(b.id) ? 0 : 1);
-    if (ha !== hb) return ha - hb;
-    return Math.random() - 0.5;
+// ===== 電腦全牌型路線分析器（分析全部港式台牌牌型：最快食胡 × 預期番數）=====
+function mjBotAnalyzeRoutes(hand, melds) {
+  const arr = hand || [];
+  const openMelds = Array.isArray(melds) ? melds : [];
+  const hasOpen = openMelds.length > 0;
+  const cnt = {};
+  const suitCnt = { wan: 0, tong: 0, so: 0 };
+  let honorCnt = 0;
+  let bigCnt = 0, smallCnt = 0, fiveCnt = 0, termCnt = 0, pureOldCnt = 0;
+  let dragonTripletOrPair = 0, windTripletOrPair = 0;
+  const orphanIds = ['east','south','west','north','chung','fat','bak','wan1','wan9','tong1','tong9','so1','so9'];
+  const honorIds = ['east','south','west','north','chung','fat','bak'];
+
+  arr.forEach(id => {
+    cnt[id] = (cnt[id] || 0) + 1;
+    const t = (typeof TILE_MAP !== 'undefined') ? TILE_MAP[id] : null;
+    if (!t) return;
+    if (t.type === 'honor') {
+      honorCnt++;
+      termCnt++;
+    } else {
+      suitCnt[t.suit]++;
+      if (t.num >= 6) bigCnt++;
+      if (t.num <= 4) smallCnt++;
+      if (t.num === 5) fiveCnt++;
+      if (t.num === 1 || t.num === 9) { termCnt++; pureOldCnt++; }
+      else if (t.num === 2 || t.num === 3 || t.num === 7 || t.num === 8) termCnt += 0.35;
+    }
   });
+
+  // 計埋明牌組花色／字牌／大細數
+  let openHasSeq = false;
+  let openSuits = new Set();
+  let openHonorCnt = 0;
+  openMelds.forEach(m => {
+    if (!m) return;
+    if (m.type === 'chow') {
+      openHasSeq = true;
+      (m.tiles || []).forEach(id => {
+        const t = TILE_MAP[id];
+        if (t && t.type === 'num') {
+          suitCnt[t.suit]++;
+          openSuits.add(t.suit);
+          if (t.num >= 6) bigCnt++;
+          if (t.num <= 4) smallCnt++;
+          if (t.num === 5) fiveCnt++;
+          if (t.num === 1 || t.num === 9) termCnt++;
+        }
+      });
+    } else if (m.tile) {
+      const t = TILE_MAP[m.tile];
+      const n = (m.type === 'pong') ? 3 : 4;
+      if (t && t.type === 'honor') {
+        honorCnt += n;
+        openHonorCnt += n;
+        termCnt += n;
+      } else if (t && t.type === 'num') {
+        suitCnt[t.suit] += n;
+        openSuits.add(t.suit);
+        if (t.num >= 6) bigCnt += n;
+        if (t.num <= 4) smallCnt += n;
+        if (t.num === 5) fiveCnt += n;
+        if (t.num === 1 || t.num === 9) { termCnt += n; pureOldCnt += n; }
+      }
+    }
+  });
+
+  let pairs = 0, triplets = 0, quads = 0;
+  Object.keys(cnt).forEach(id => {
+    const c = cnt[id];
+    if (c >= 4) quads++;
+    if (c >= 3) triplets++;
+    else if (c === 2) pairs++;
+  });
+  ['chung','fat','bak'].forEach(id => { if ((cnt[id] || 0) >= 2) dragonTripletOrPair++; });
+  ['east','south','west','north'].forEach(id => { if ((cnt[id] || 0) >= 2) windTripletOrPair++; });
+
+  const domSuit = ['wan','tong','so'].sort((a, b) => suitCnt[b] - suitCnt[a])[0];
+  const domCnt = suitCnt[domSuit];
+  const orphanTypes = orphanIds.filter(id => (cnt[id] || 0) >= 1).length;
+  const honorTypes = honorIds.filter(id => (cnt[id] || 0) >= 1).length;
+  const totalEff = arr.length + openMelds.length * 3;
+
+  // 計算全部 13 種路線嘅 (進度 × 預期番數) 分數，揀最強主路線
+  const routes = [];
+  const addRoute = (id, name, score, extra) => routes.push(Object.assign({ id, name, score }, extra || {}));
+
+  addRoute('standard', '一般快糊', 26);
+
+  // 特殊門清大牌（只喺未有明牌組時考慮）
+  if (!hasOpen) {
+    // 嚦咕嚦咕（七對一刻＋八飛 60+ 番；若已有 3 刻以上則更適合追坎坎糊／對對糊）
+    const guluUnits = pairs + triplets;
+    if (guluUnits >= 5 && triplets <= 2) {
+      addRoute('gulu', '嚦咕嚦咕', 22 + (guluUnits - 4) * 18, { noMeld: true });
+    }
+    // 十三幺（100+ 番）
+    if (orphanTypes >= 8) {
+      addRoute('orphan', '十三幺', 18 + (orphanTypes - 7) * 20, { noMeld: true });
+    }
+    // 十六不搭（50+10 番）
+    if (honorTypes >= 5) {
+      let spacedCnt = honorTypes;
+      ['wan','tong','so'].forEach(s => {
+        const nums = [];
+        for (let n = 1; n <= 9; n++) if ((cnt[s + n] || 0) >= 1) nums.push(n);
+        let picked = 0, last = -9;
+        nums.forEach(n => { if (n - last >= 3 && picked < 3) { picked++; last = n; } });
+        spacedCnt += picked;
+      });
+      if (spacedCnt >= 11) {
+        addRoute('sixteen', '十六不搭', 18 + (spacedCnt - 10) * 14, { noMeld: true });
+      }
+    }
+  }
+
+  // 字一色（100+ 番）
+  if (openSuits.size === 0 && honorCnt >= 8) {
+    addRoute('wordOne', '字一色', 28 + (honorCnt - 7) * 14, { noChow: true });
+  }
+  // 清一色（100+ 番）
+  if (openHonorCnt === 0 && openSuits.size <= 1 && domCnt >= 10) {
+    addRoute('pureFlush', '清一色', 25 + (domCnt - 9) * 12, { domSuit });
+  }
+  // 混一色（40+ 番）
+  if ((domCnt + honorCnt) >= 11 && openSuits.size <= 1) {
+    addRoute('mixedFlush', '混一色', 22 + (domCnt + honorCnt - 10) * 8, { domSuit });
+  }
+  // 對對糊／坎坎糊（40~110 番）
+  const pongUnits = pairs + triplets + openMelds.filter(m => m.type !== 'chow').length;
+  if (!openHasSeq && pongUnits >= 5) {
+    addRoute('pongPong', '對對糊', 22 + (pongUnits - 4) * 12 + triplets * 6, { noChow: true });
+  }
+  // 平糊／無字花大平糊（5~20 番）
+  if (honorCnt === 0 && triplets === 0 && !openMelds.some(m => m.type !== 'chow')) {
+    addRoute('flat', '平糊', 30);
+  }
+  // 全大（50 番）／全細（50 番）
+  if (openHonorCnt === 0 && bigCnt >= 11) addRoute('allBig', '全大', 20 + (bigCnt - 10) * 10);
+  if (openHonorCnt === 0 && smallCnt >= 11) addRoute('allSmall', '全細', 20 + (smallCnt - 10) * 10);
+  // 清老頭（300 番）
+  if (openHonorCnt === 0 && pureOldCnt >= 8 && !openHasSeq) addRoute('pureOld', '清老頭', 30 + (pureOldCnt - 7) * 16, { noChow: true });
+  // 混帶幺／全帶幺（30~60 番）
+  if (termCnt >= 11 && totalEff >= 13) addRoute('terminal', honorCnt > 0 ? '混帶幺' : '全帶幺', 18 + (termCnt - 10) * 6);
+  // 斷幺九（5 番）
+  if (honorCnt === 0 && pureOldCnt === 0) addRoute('noTerminal', '斷幺九', 29);
+
+  routes.sort((a, b) => b.score - a.score);
+  const best = routes[0];
+  best.domSuit = best.domSuit || domSuit;
+  best.wantMissingFive = (fiveCnt === 0);
+  best.wantDragons = (dragonTripletOrPair >= 2);
+  best.wantWinds = (windTripletOrPair >= 2);
+  best.suitCnt = suitCnt;
+  best.cnt = cnt;
+  best.maxSuitCnt = domCnt;
+  return best;
+}
+
+// 計算單張牌喺指定路線下嘅「留牌價值」（越高越應該留）
+function mjBotRouteTileScore(id, hand, route, vis) {
+  const t = (typeof TILE_MAP !== 'undefined') ? TILE_MAP[id] : null;
+  const cnt = (route && route.cnt) ? route.cnt : {};
+  const c = cnt[id] || 1;
+  const v = (vis && vis[id]) || 0;
+  if (!t) return c * 10;
+
+  const rid = route ? route.id : 'standard';
+  const isDragon = t.type === 'honor' && t.suit === 'dragon';
+  const isTerm = t.type === 'num' && (t.num === 1 || t.num === 9);
+  const isOrphan = t.type === 'honor' || isTerm;
+
+  // 特殊路線優先規則
+  if (rid === 'orphan') {
+    if (isOrphan) return c === 1 ? 65 : (c === 2 ? 48 : 30); // 13 隻孤獨么九字牌死守，多過 1 隻反而可換
+    return -30;
+  }
+  if (rid === 'gulu') {
+    if (c >= 4) return 35;
+    if (c === 3) return 58;
+    if (c === 2) return 60 + (t.type === 'num' && (t.num === 2 || t.num === 5 || t.num === 8) ? 6 : 0);
+    return -20 - (v * 3); // 單張一律最優先棄
+  }
+  if (rid === 'sixteen') {
+    if (t.type === 'honor') return c === 1 ? 60 : (c === 2 ? 45 : 20);
+    const s = t.suit, n = t.num;
+    const adj = (n > 1 && cnt[s + (n - 1)]) || (n < 9 && cnt[s + (n + 1)]) || (n > 2 && cnt[s + (n - 2)]) || (n < 8 && cnt[s + (n + 2)]);
+    if (c >= 2) return 30;
+    return adj ? -18 : 48; // 隔 3 格以上孤立數牌死守
+  }
+  if (rid === 'wordOne') {
+    return t.type === 'honor' ? (c >= 3 ? 75 : c === 2 ? 55 : 35) : -35;
+  }
+  if (rid === 'pureOld') {
+    return isTerm ? (c >= 3 ? 75 : c === 2 ? 55 : 35) : -35;
+  }
+
+  let sc = 0;
+  if (t.type === 'honor') {
+    if (c >= 3) sc += 48 + (isDragon ? 10 : 5);
+    else if (c === 2) sc += (v >= 2 ? 4 : (22 + (isDragon ? 7 : 3)));
+    else sc -= (v >= 2 ? 28 : (isDragon ? 12 : 18));
+    if (rid === 'mixedFlush') sc += (c >= 2 ? 12 : 8);
+    if (rid === 'pureFlush' || rid === 'flat' || rid === 'allBig' || rid === 'allSmall' || rid === 'noTerminal') sc -= 28;
+    if (route.wantDragons && isDragon && c >= 2) sc += 18;
+    if (route.wantWinds && t.suit === 'wind' && c >= 2) sc += 14;
+    return sc;
+  }
+
+  const s = t.suit, n = t.num;
+  const m2 = n - 2 >= 1 ? (cnt[s + (n - 2)] || 0) : 0;
+  const m1 = n - 1 >= 1 ? (cnt[s + (n - 1)] || 0) : 0;
+  const p1 = n + 1 <= 9 ? (cnt[s + (n + 1)] || 0) : 0;
+  const p2 = n + 2 <= 9 ? (cnt[s + (n + 2)] || 0) : 0;
+  const isEye = (n === 2 || n === 5 || n === 8);
+
+  if (c >= 3) sc += 42 + (isEye ? 2 : 0) + (rid === 'pongPong' ? 16 : 0);
+  else if (c === 2) sc += 20 + (isEye ? 6 : 0) + (rid === 'pongPong' ? 16 : 0);
+
+  // 順子／搭子
+  const hasRun = (m1 && p1) || (m2 && m1) || (p1 && p2);
+  if (hasRun) sc += (rid === 'pongPong' ? 12 : 32);
+  else {
+    if (m1) sc += (n === 2 || n === 9) ? 8 : 16;
+    if (p1) sc += (n === 1 || n === 8) ? 8 : 16;
+    if (m2) sc += 10;
+    if (p2) sc += 10;
+  }
+
+  // 清龍／雜龍／三相逢／步步高潛力微加分（同花色齊 123/456/789 區段）
+  if (n >= 3 && n <= 7) sc += 4;
+  else if (isTerm) sc -= (c === 1 && !m1 && !p1 ? 8 : 2);
+  else sc -= 2;
+
+  // 路線專屬調整
+  if (rid === 'pureFlush' || rid === 'mixedFlush') {
+    if (s === route.domSuit) sc += 24;
+    else sc -= 32;
+  } else if (route.suitCnt && route.suitCnt[s] >= route.maxSuitCnt - 1 && route.maxSuitCnt >= 5) {
+    sc += 4;
+  } else if (route.suitCnt && route.suitCnt[s] <= 2 && c === 1 && !m1 && !p1) {
+    sc -= 7;
+  }
+  if (rid === 'allBig' && n <= 5) sc -= 26;
+  if (rid === 'allSmall' && n >= 5) sc -= 26;
+  if (rid === 'terminal' && n >= 4 && n <= 6) sc -= 22;
+  if (rid === 'noTerminal' && isTerm) sc -= 20;
+  if (route.wantMissingFive && n === 5) sc -= 6;
+  if (v >= 3 && c === 1) sc -= 6;
+
+  return sc;
+}
+
+function mjAutoPickSwap(hand, count) {
+  const arr = hand || [];
+  if (!arr.length || !count) return [];
+  const route = mjBotAnalyzeRoutes(arr, []);
+  const indexed = arr.map((id, idx) => ({
+    id,
+    idx,
+    keep: mjBotRouteTileScore(id, arr, route, null) + Math.random() * 0.4
+  }));
+  indexed.sort((a, b) => a.keep - b.keep);
   return indexed.slice(0, count).map(x => x.idx).sort((a, b) => b - a);
 }
 
@@ -11942,6 +12231,20 @@ function mjEnsureLaiLedger(room) {
   return room.laiLedger;
 }
 
+// 即時顯示實數（先不理拉劈暫扣，即時反映贏輸；拉／踢／清數後自然按差額變動）
+function mjDisplayScore(room, seat) {
+  let sc = Number((room && room.scores && room.scores[seat]) || 0);
+  const ledger = (room && room.laiLedger && typeof room.laiLedger === 'object') ? room.laiLedger : {};
+  Object.keys(ledger).forEach(k => {
+    const e = ledger[k];
+    if (!e) return;
+    const tot = Math.max(0, Number(e.total) || 0);
+    if (Number(e.from) === Number(seat)) sc -= tot;
+    if (Number(e.to) === Number(seat)) sc += tot;
+  });
+  return sc;
+}
+
 // ===== 港式台牌正宗「拉／踢半／第三家清數」整局批次引擎（V13）=====
 // 支援單食、自摸、雙響、三響、八仙過海、七搶一／一搶七；先清後拉，同局多贏家互不誤清！
 function mjApplyLaiRound(room, game, roundTxs) {
@@ -12568,6 +12871,7 @@ function mjApplyClaimMeld(room, game, seat, c, kind) {
   if (kind === 'pong') {
     for (let i = 0; i < 2; i++) { const k = hand.indexOf(tile); if (k >= 0) hand.splice(k, 1); }
     melds.push({ type: 'pong', tile: tile, from: from });
+    game.chowBan = null;
     game.turn = seat; game.phase = 'discard'; game.drawn = null; game.claim = null; game.robKong = null;
     game.deadline = Date.now() + mjDiscardMs(room);
     game.log.push(mjSeatName(room, seat) + ' 碰 ' + mjTileText(tile));
@@ -12576,6 +12880,7 @@ function mjApplyClaimMeld(room, game, seat, c, kind) {
   if (kind === 'kong') {
     for (let i = 0; i < 3; i++) { const k = hand.indexOf(tile); if (k >= 0) hand.splice(k, 1); }
     melds.push({ type: 'kong_open', tile: tile, from: from });
+    game.chowBan = null;
     game.claim = null; game.robKong = null; game.drawn = null; game.turn = seat;
     game.log.push(mjSeatName(room, seat) + ' 明槓 ' + mjTileText(tile));
     if (!Array.isArray(game.chainKong)) game.chainKong = [0, 0, 0, 0];
@@ -12590,18 +12895,41 @@ function mjApplyClaimMeld(room, game, seat, c, kind) {
     pair.forEach(p => { const k = hand.indexOf(p); if (k >= 0) hand.splice(k, 1); });
     const tiles3 = [tile, pair[0], pair[1]].filter(Boolean).sort((a, b) => mjOrder(a) - mjOrder(b));
     melds.push({ type: 'chow', tile: tile, tiles: tiles3, from: from });
+    const banTiles = mjComputeChowBan(tile, pair);
+    game.chowBan = banTiles.length ? { seat: seat, tiles: banTiles } : null;
     game.turn = seat; game.phase = 'discard'; game.drawn = null; game.claim = null; game.robKong = null;
     game.deadline = Date.now() + mjDiscardMs(room);
     game.log.push(mjSeatName(room, seat) + ' 上 ' + mjTileText(tile));
   }
 }
 
-function mjFinishDrawGame(room, game) {
-  room.dealerStreak = 0;
-  const _maxR = Number(room.maxRounds) || 0;
-  if (_maxR > 0 && game.round >= _maxR) {
-    mjSettleAllLai(room, game);
+function mjComputeChowBan(eatenId, pair) {
+  const te = TILE_MAP[eatenId];
+  if (!te || te.type !== 'num' || !Array.isArray(pair) || pair.length !== 2) return [];
+  const t1 = TILE_MAP[pair[0]], t2 = TILE_MAP[pair[1]];
+  if (!t1 || !t2 || t1.suit !== te.suit || t2.suit !== te.suit) return [];
+  const nums = [t1.num, t2.num].sort((a, b) => a - b);
+  const n = te.num;
+  const s = te.suit;
+  const ban = [eatenId];
+  if (nums[0] === n + 1 && nums[1] === n + 2 && n + 3 <= 9) {
+    ban.push(s + (n + 3));
+  } else if (nums[0] === n - 2 && nums[1] === n - 1 && n - 3 >= 1) {
+    ban.push(s + (n - 3));
   }
+  return ban;
+}
+function mjIsTileChowBanned(game, seat, tileId) {
+  if (!game || !game.chowBan || Number(game.chowBan.seat) !== Number(seat)) return false;
+  const list = Array.isArray(game.chowBan.tiles) ? game.chowBan.tiles : [];
+  if (!list.includes(tileId)) return false;
+  const hand = (game.hands && game.hands[seat]) || [];
+  return hand.some(id => !list.includes(id));
+}
+
+function mjFinishDrawGame(room, game) {
+  // 流局是連莊：莊家不變、連莊 +1；尾局流局亦不結清拉數，會繼續連莊
+  room.dealerStreak = (Number(room.dealerStreak) || 0) + 1;
   game.nextReady = [false, false, false, false];
   game.result = { type: 'draw', winners: [], tile: null, selfDraw: false, loser: null, rob: false, round: game.round };
   game.phase = 'ended';
@@ -12609,7 +12937,7 @@ function mjFinishDrawGame(room, game) {
   game.robKong = null;
   game.drawn = null;
   game.deadline = 0;
-  game.log.push('荒牌流局');
+  game.log.push('荒牌流局（莊家連莊）');
 }
 
 function mjFinishWin(room, game, opt) {
@@ -12843,10 +13171,14 @@ function mjAutoDiscardTx(room, game) {
   const hand = game.hands[seat] || [];
   if (hand.length === 0) { mjFinishDrawGame(room, game); return true; }
   let id = game.drawn;
-  if (!id || hand.indexOf(id) < 0) id = hand[hand.length - 1];
+  if (!id || hand.indexOf(id) < 0 || mjIsTileChowBanned(game, seat, id)) {
+    const allowed = hand.filter(x => !mjIsTileChowBanned(game, seat, x));
+    id = allowed.length ? allowed[allowed.length - 1] : hand[hand.length - 1];
+  }
   const idx = hand.lastIndexOf(id);
   if (idx < 0) return false;
   hand.splice(idx, 1);
+  game.chowBan = null;
   if (game.ding[seat] && !mjIsTenpaiWith(room, game, seat)) { game.ding[seat] = false; game.dingFresh[seat] = false; }
   game.drawn = null;
   (game.discards[seat] = game.discards[seat] || []).push(id);
@@ -12859,12 +13191,15 @@ function mjAutoDiscardTx(room, game) {
 // ---- 玩家動作（全部經 transaction 驗證後寫入）----
 function mjActDiscard(tileId, withDing) {
   const my = mjMySeat;
+  let banned = false;
   mjTx((room, game) => {
     if (!game || game.phase !== 'discard' || game.turn !== my) return false;
     const hand = game.hands[my] || [];
     const idx = hand.lastIndexOf(tileId);
     if (idx < 0) return false;
+    if (mjIsTileChowBanned(game, my, tileId)) { banned = true; return false; }
     hand.splice(idx, 1);
+    game.chowBan = null;
     const isFirstDraw = ((game.drawCount && game.drawCount[my]) || 0) === 1 && (game.meldCount || 0) === 0;
     if (withDing) {
       if (!mjIsTenpaiWith(room, game, my)) return false;
@@ -12886,7 +13221,7 @@ function mjActDiscard(tileId, withDing) {
     return true;
   }).then(ok => {
     if (ok) { mjSelectedTile = null; mjDingMode = false; }
-    else mjToast(withDing ? '打出呢張後未夠聽，請揀其他牌' : '未能出牌，請再試');
+    else mjToast(banned ? '上牌後不可即打食張或隔張，請揀其他牌' : (withDing ? '打出呢張後未夠聽，請揀其他牌' : '未能出牌，請再試'));
   });
 }
 
@@ -13099,31 +13434,100 @@ function mjActRemoveBot(seatIdx) {
   });
 }
 
-// 電腦玩家出牌啟發式：盡量丟單張字牌／孤立牌，保留對子同順子潛力
-function mjBotChooseDiscard(hand) {
+// 強化電腦玩家 AI（正宗港式台牌 16 張）：修正 TILE_MAP 解析＋聽牌最大進張＋防叮現物＋將眼／字刻／清混傾向
+function mjBotVisibleCounts(game) {
+  const vis = {};
+  if (!game) return vis;
+  const add = (id) => { if (id) vis[id] = (vis[id] || 0) + 1; };
+  (game.discards || []).forEach(arr => (arr || []).forEach(add));
+  (game.melds || []).forEach(arr => (arr || []).forEach(m => {
+    if (!m) return;
+    if (m.type === 'chow' && Array.isArray(m.tiles)) m.tiles.forEach(add);
+    else if (m.type === 'pong') { add(m.tile); add(m.tile); add(m.tile); }
+    else if (m.type === 'kong_open' || m.type === 'kong_added') { add(m.tile); add(m.tile); add(m.tile); add(m.tile); }
+  }));
+  return vis;
+}
+
+function mjBotChooseDiscard(hand, ctx) {
   if (!hand || hand.length === 0) return null;
-  const cnt = {};
-  hand.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
-  let best = hand[hand.length - 1];
-  let bestScore = 999;
-  hand.forEach(id => {
-    let sc = (cnt[id] || 1) * 10;
-    if (typeof id === 'string' && id.length === 2) {
-      const num = parseInt(id[0], 10);
-      const suit = id[1];
-      if (suit === 'z') {
-        sc += (cnt[id] >= 2 ? 12 : -6);
-      } else {
-        if (cnt[(num - 1) + suit]) sc += 4;
-        if (cnt[(num + 1) + suit]) sc += 4;
-        if (cnt[(num - 2) + suit]) sc += 2;
-        if (cnt[(num + 2) + suit]) sc += 2;
-        if (num === 1 || num === 9) sc -= 2;
+  const unique = [...new Set(hand)];
+  if (unique.length === 1) return unique[0];
+
+  const room = ctx && ctx.room;
+  const game = ctx && ctx.game;
+  const seat = ctx ? ctx.seat : -1;
+  const vis = mjBotVisibleCounts(game);
+  const myCnt = {};
+  hand.forEach(id => { myCnt[id] = (myCnt[id] || 0) + 1; });
+
+  // 統計有冇對手已宣告叮／天叮／地叮（防守現物）
+  const dingDangers = new Set();
+  let anyEnemyDing = false;
+  if (game && seat >= 0) {
+    for (let s = 0; s < 4; s++) {
+      if (s === seat) continue;
+      if ((game.ding && game.ding[s]) || (game.tianDing && game.tianDing[s]) || (game.deiDing && game.deiDing[s])) {
+        anyEnemyDing = true;
+        ((game.discards && game.discards[s]) || []).forEach(id => dingDangers.add(id));
       }
     }
-    sc += Math.random() * 1.5;
-    if (sc < bestScore) { bestScore = sc; best = id; }
-  });
+  }
+
+  // 1. 優先檢查打邊隻牌可以即刻「聽牌」且進張枚數最多
+  if (room && game && seat >= 0 && typeof mjIsTenpaiWith === 'function' && typeof mjCanWinWith === 'function') {
+    const origHand = game.hands[seat];
+    let bestTenpaiTile = null;
+    let bestWaits = -1;
+    for (const id of unique) {
+      const idx = hand.indexOf(id);
+      if (idx < 0) continue;
+      const testHand = hand.slice();
+      testHand.splice(idx, 1);
+      game.hands[seat] = testHand;
+      if (mjIsTenpaiWith(room, game, seat)) {
+        let waitCnt = 0;
+        for (let ti = 0; ti < TILE_DEFS.length; ti++) {
+          const tid = TILE_DEFS[ti].id;
+          const left = Math.max(0, 4 - (vis[tid] || 0) - (myCnt[tid] || 0) + (tid === id ? 1 : 0));
+          if (left > 0 && mjCanWinWith(room, game, seat, tid, false)) {
+            waitCnt += left;
+          }
+        }
+        // 現物聽牌微加分
+        const score = waitCnt * 10 + (dingDangers.has(id) ? 3 : 0);
+        if (score > bestWaits) {
+          bestWaits = score;
+          bestTenpaiTile = id;
+        }
+      }
+    }
+    game.hands[seat] = origHand;
+    if (bestTenpaiTile) return bestTenpaiTile;
+  }
+
+  // 2. 未聽牌：套用全牌型路線分析器（涵蓋全部港式台牌牌型）
+  const myMelds = (game && seat >= 0 && game.melds && game.melds[seat]) || [];
+  const route = mjBotAnalyzeRoutes(hand, myMelds);
+  let best = unique[0];
+  let bestKeepScore = Infinity;
+
+  for (const id of unique) {
+    const t = TILE_MAP[id];
+    const v = vis[id] || 0;
+    let sc = mjBotRouteTileScore(id, hand, route, vis);
+
+    // 防守模式：有人叮牌時，現物與已見 3/4 張嘅熟張優先打出（大幅降低「留牌分」）
+    if (anyEnemyDing) {
+      if (dingDangers.has(id)) sc -= 35;
+      else if (v >= 3) sc -= 18;
+      else if (t && t.type === 'honor' && v >= 2) sc -= 14;
+      else if (t && t.type === 'num' && t.num >= 4 && t.num <= 6 && v === 0) sc += 12;
+    }
+
+    sc += Math.random() * 0.5;
+    if (sc < bestKeepScore) { bestKeepScore = sc; best = id; }
+  }
   return best;
 }
 
@@ -13940,17 +14344,68 @@ function mjHostTick() {
         }
         const hand = g.hands[s] || [];
         if (hand.length === 0) { mjFinishDrawGame(r, g); return true; }
-        let pick = (mjIsDingSeat(g, s) && g.drawn && hand.indexOf(g.drawn) >= 0) ? g.drawn : mjBotChooseDiscard(hand);
-        if (!pick) pick = hand[hand.length - 1];
+        // 強化電腦：未宣叮且牌山充裕時，手上有 4 張一樣自動暗槓（每家收 5 番）
+        if (isBotS && !mjIsDingSeat(g, s) && mjWallLeft(g) >= 8) {
+          const hCnt = {};
+          hand.forEach(x => { hCnt[x] = (hCnt[x] || 0) + 1; });
+          const ckTile = Object.keys(hCnt).find(x => hCnt[x] === 4);
+          if (ckTile) {
+            for (let ki = 0; ki < 4; ki++) { const kk = hand.indexOf(ckTile); if (kk >= 0) hand.splice(kk, 1); }
+            (g.melds[s] = g.melds[s] || []).push({ type: 'kong_closed', tile: ckTile, from: s });
+            g.drawn = null;
+            g.chowBan = null;
+            g.chase = { tile: null, seats: [] };
+            if (!Array.isArray(r.scores)) r.scores = [0, 0, 0, 0];
+            mjActiveSeats(r).forEach(os => {
+              if (os === s) return;
+              r.scores[os] = (r.scores[os] || 0) - 5;
+              r.scores[s] = (r.scores[s] || 0) + 5;
+            });
+            g.log.push(mjSeatName(r, s) + ' 暗槓（不亮牌，每家收 5 番）');
+            if (!Array.isArray(g.chainKong)) g.chainKong = [0, 0, 0, 0];
+            g.chainKong[s] = (g.chainKong[s] || 0) + 1;
+            const kt = mjGiveTile(g, s, true);
+            if (kt == null) { mjFinishDrawGame(r, g); return true; }
+            if (mjCheckFlowerHu(r, g)) return true;
+            g.drawn = kt;
+            g.phase = 'discard';
+            g.deadline = Date.now() + mjDiscardMs(r);
+            return true;
+          }
+        }
+        const botAllowed = hand.filter(x => !mjIsTileChowBanned(g, s, x));
+        const botPool = botAllowed.length ? botAllowed : hand;
+        let pick = (mjIsDingSeat(g, s) && g.drawn && botPool.indexOf(g.drawn) >= 0) ? g.drawn : mjBotChooseDiscard(botPool, { room: r, game: g, seat: s });
+        if (!pick) pick = botPool[botPool.length - 1];
         const idx = hand.lastIndexOf(pick);
         if (idx < 0) return false;
         hand.splice(idx, 1);
-        // 電腦起手第一張摸完即聽牌就自動宣告地叮
+        g.chowBan = null;
+        // 電腦宣叮策略：起手地叮；或中局寬聽（剩餘進張 >= 3 且牌山 >= 14 張）自動宣叮
         const isFirst = ((g.drawCount && g.drawCount[s]) || 0) === 1 && (g.meldCount || 0) === 0;
-        if (isFirst && !(g.tianDing && g.tianDing[s]) && !(g.deiDing && g.deiDing[s]) && mjIsTenpaiWith(r, g, s)) {
-          if (!Array.isArray(g.deiDing)) g.deiDing = [false, false, false, false];
-          g.deiDing[s] = true; g.ding[s] = true; g.dingFresh[s] = true;
-          g.log.push(mjSeatName(r, s) + ' 宣告「地叮」（+40番）！');
+        const notDingYet = !(g.ding && g.ding[s]) && !(g.tianDing && g.tianDing[s]) && !(g.deiDing && g.deiDing[s]);
+        if (isBotS && notDingYet && mjIsTenpaiWith(r, g, s)) {
+          if (isFirst) {
+            if (!Array.isArray(g.deiDing)) g.deiDing = [false, false, false, false];
+            g.deiDing[s] = true; g.ding[s] = true; g.dingFresh[s] = true;
+            g.log.push(mjSeatName(r, s) + ' 宣告「地叮」（+40番）！');
+          } else if (mjWallLeft(g) >= 14 && typeof mjBotVisibleCounts === 'function') {
+            const visD = mjBotVisibleCounts(g);
+            const myCntD = {};
+            hand.forEach(x => { myCntD[x] = (myCntD[x] || 0) + 1; });
+            let liveWaits = 0;
+            for (let ti = 0; ti < TILE_DEFS.length; ti++) {
+              const tid = TILE_DEFS[ti].id;
+              const left = Math.max(0, 4 - (visD[tid] || 0) - (myCntD[tid] || 0));
+              if (left > 0 && mjCanWinWith(r, g, s, tid, false)) liveWaits += left;
+            }
+            if (liveWaits >= 3) {
+              if (!Array.isArray(g.ding)) g.ding = [false, false, false, false];
+              if (!Array.isArray(g.dingFresh)) g.dingFresh = [false, false, false, false];
+              g.ding[s] = true; g.dingFresh[s] = true;
+              g.log.push(mjSeatName(r, s) + ' 宣告「叮」！');
+            }
+          }
         }
         g.drawn = null;
         g.discardCount = (g.discardCount || 0) + 1;
@@ -13994,10 +14449,42 @@ function mjHostTick() {
               return;
             }
             const o = mjClaimCapability(r, g, s, cc.tile);
+            const ct = TILE_MAP[cc.tile];
+            const isHonorClaim = !!(ct && ct.type === 'honor');
+            const myH = g.hands[s] || [];
+            const myM = (g.melds && g.melds[s]) || [];
+            const bRoute = mjBotAnalyzeRoutes(myH, myM);
+            const blockMeld = !!bRoute.noMeld;
+            const blockChow = blockMeld || !!bRoute.noChow;
             if (o.hu) cc.claims[s] = { type: 'hu' };
-            else if (!isR && o.kong && !g.ding[s] && Math.random() < 0.7) cc.claims[s] = { type: 'kong' };
-            else if (!isR && o.pong && !g.ding[s] && Math.random() < 0.65) cc.claims[s] = { type: 'pong' };
-            else if (!isR && o.chow.length > 0 && !g.ding[s] && Math.random() < 0.3) cc.claims[s] = { type: 'chow', pair: o.chow[0] };
+            else if (!isR && !blockMeld && o.kong && !g.ding[s] && Math.random() < 0.92) cc.claims[s] = { type: 'kong' };
+            else if (!isR && !blockMeld && o.pong && !g.ding[s]) {
+              if ((bRoute.id === 'pureFlush' || bRoute.id === 'allBig' || bRoute.id === 'allSmall') && isHonorClaim) {
+                cc.claims[s] = { type: 'pass' };
+              } else {
+                let breakRun = false;
+                if (!isHonorClaim && bRoute.id !== 'pongPong' && ct && ct.type === 'num') {
+                  const hs = (n) => n >= 1 && n <= 9 && myH.includes(ct.suit + n);
+                  if ((hs(ct.num - 1) && hs(ct.num + 1)) || (hs(ct.num - 2) && hs(ct.num - 1)) || (hs(ct.num + 1) && hs(ct.num + 2))) breakRun = true;
+                }
+                if (isHonorClaim || bRoute.id === 'pongPong' || bRoute.id === 'wordOne' || (!breakRun && Math.random() < 0.78)) cc.claims[s] = { type: 'pong' };
+                else cc.claims[s] = { type: 'pass' };
+              }
+            }
+            else if (!isR && !blockChow && o.chow.length > 0 && !g.ding[s]) {
+              const sCnt = ct ? myH.filter(x => TILE_MAP[x] && TILE_MAP[x].suit === ct.suit).length : 0;
+              const matchFlush = (bRoute.id !== 'pureFlush' && bRoute.id !== 'mixedFlush') || (ct && ct.suit === bRoute.domSuit);
+              const goodPair = matchFlush && o.chow.find(p => {
+                const c1 = myH.filter(x => x === p[0]).length;
+                const c2 = myH.filter(x => x === p[1]).length;
+                return c1 === 1 && c2 === 1;
+              });
+              if (goodPair && (sCnt >= 4 ? Math.random() < 0.75 : Math.random() < 0.45)) {
+                cc.claims[s] = { type: 'chow', pair: goodPair };
+              } else {
+                cc.claims[s] = { type: 'pass' };
+              }
+            }
             else cc.claims[s] = { type: 'pass' };
           });
           if (mjPhaseShouldResolve(r, g)) mjDoResolveClaim(r, g);
@@ -14074,10 +14561,10 @@ function mjActNextRound() {
       let nextDealer = prevDealer;
       let nextRound = curRound;
       if (dealerWon) {
-        // 連莊：莊家不變，圈數維持不變（廣東牌制）
+        // 連莊（含流局）：莊家不變，圈數維持不變
         nextDealer = prevDealer;
       } else {
-        // 非莊家食糊或流局：莊家順延至下一家，圈數推進 +1，連莊歸零
+        // 非莊家食糊：莊家順延至下一家，圈數推進 +1，連莊歸零
         nextDealer = mjNextSeat(room, prevDealer);
         nextRound = curRound + 1;
         room.dealerStreak = 0;
@@ -14229,6 +14716,116 @@ function mjBindSettingsModal() {
   });
   mjApplyUiScale(mjLoadUiScale());
   mjSyncSettingsUI();
+
+  // 即時拉數按鈕
+  const laiBtn = document.getElementById('btnMjLaiStatus');
+  const laiModal = document.getElementById('mjLaiLiveModal');
+  const laiCloseX = document.getElementById('btnMjLaiLiveCloseX');
+  const laiDone = document.getElementById('btnMjLaiLiveDone');
+  const closeLai = () => { if (laiModal) { laiModal.classList.remove('show'); laiModal.setAttribute('aria-hidden', 'true'); } };
+  if (laiBtn) laiBtn.addEventListener('click', () => mjOpenLaiLiveModal());
+  if (laiCloseX) laiCloseX.addEventListener('click', closeLai);
+  if (laiDone) laiDone.addEventListener('click', closeLai);
+  if (laiModal) laiModal.addEventListener('click', e => { if (e.target === laiModal) closeLai(); });
+
+  // 牌局完結・四家實數排行榜彈窗
+  const frModal = document.getElementById('mjFinalRankModal');
+  const frCloseX = document.getElementById('btnMjFinalRankCloseX');
+  const frDetail = document.getElementById('btnMjFinalRankDetail');
+  const frCopy = document.getElementById('btnMjFinalRankCopy');
+  const frLeave = document.getElementById('btnMjFinalRankLeave');
+  const closeFr = () => { if (frModal) { frModal.classList.remove('show'); frModal.setAttribute('aria-hidden', 'true'); } };
+  if (frCloseX) frCloseX.addEventListener('click', closeFr);
+  if (frDetail) frDetail.addEventListener('click', closeFr);
+  if (frModal) frModal.addEventListener('click', e => { if (e.target === frModal) closeFr(); });
+  if (frCopy) frCopy.addEventListener('click', () => {
+    const r = mjRoom;
+    if (!r) return;
+    const rows = [0, 1, 2, 3].map(s => ({ seat: s, name: mjSeatName(r, s), sc: mjDisplayScore(r, s) }))
+      .sort((a, b) => b.sc - a.sc);
+    const txt = '【貓咪麻將 總結算排行榜】\n' +
+      rows.map((row, idx) => (idx + 1) + '. ' + row.name + '：' + mjScoreText(row.sc) + ' 番').join('\n');
+    mjCopyText(txt, '已複製四家總結算排行榜');
+  });
+  if (frLeave) frLeave.addEventListener('click', () => {
+    closeFr();
+    if (typeof mjLeaveRoom === 'function') mjLeaveRoom();
+  });
+}
+
+function mjOpenLaiLiveModal() {
+  const modal = document.getElementById('mjLaiLiveModal');
+  const body = document.getElementById('mjLaiLiveBody');
+  if (!modal || !body) return;
+  const room = mjRoom;
+  if (!room) {
+    body.innerHTML = '<div style="text-align:center;color:#fde68a;padding:18px;font-size:12px;">未進入牌局</div>';
+  } else {
+    const ledger = (room.laiLedger && typeof room.laiLedger === 'object') ? room.laiLedger : {};
+    const keys = Object.keys(ledger).filter(k => ledger[k]);
+    if (!keys.length) {
+      body.innerHTML = '<div style="text-align:center;color:#e2e8f0;padding:18px;font-size:12.5px;">目前暫無未清拉數（所有番數已為實數）</div>';
+    } else {
+      body.innerHTML = keys.map(k => {
+        const e = ledger[k];
+        const fromNm = escapeHtml(mjSeatName(room, e.from));
+        const toNm = escapeHtml(mjSeatName(room, e.to));
+        const canSurr = e.count && e.count % 3 === 0;
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:rgba(15,23,42,.55);border:1px solid rgba(253,224,71,.35);">' +
+          '<div style="font-size:12px;color:#fef3c7;font-weight:800;">' +
+            '<span style="color:#4ade80;">' + toNm + '</span> 拉 <span style="color:#fca5a5;">' + fromNm + '</span>' +
+            '<div style="font-size:10.5px;color:#cbd5e1;font-weight:700;margin-top:2px;">拉 ' + (e.count || 1) + ' 次' + (canSurr ? '（可投降）' : '') + '</div>' +
+          '</div>' +
+          '<div style="font-size:15px;font-weight:900;color:#fde047;">' + (Number(e.total) || 0) + ' 番</div>' +
+        '</div>';
+      }).join('');
+    }
+  }
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden', 'false');
+}
+
+function mjOpenFinalRankModal(room, game) {
+  const modal = document.getElementById('mjFinalRankModal');
+  const body = document.getElementById('mjFinalRankBody');
+  if (!modal || !body || !room) return;
+  const maxR = Number(room.maxRounds) || 0;
+  const wins = ['東', '南', '西', '北'];
+  const rows = [0, 1, 2, 3].map(s => {
+    const info = mjSeatInfo(room, s);
+    return {
+      seat: s,
+      name: mjSeatName(room, s),
+      formId: (info && info.formId) || 'k_fluffy',
+      sc: mjDisplayScore(room, s)
+    };
+  }).sort((a, b) => b.sc - a.sc);
+  const medals = ['👑', '🥈', '🥉', '4'];
+  let html = '';
+  if (maxR > 0) {
+    html += '<div style="text-align:center;font-size:11.5px;color:#fde68a;font-weight:800;margin-bottom:8px;">已完成全部 ' + Math.round(maxR / 4) + ' 圈（' + maxR + ' 局）實數結算</div>';
+  }
+  html += rows.map((row, idx) => {
+    const isChamp = idx === 0;
+    const scColor = row.sc > 0 ? '#4ade80' : (row.sc < 0 ? '#f87171' : '#e2e8f0');
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;margin-bottom:7px;border-radius:12px;background:' +
+      (isChamp ? 'linear-gradient(90deg,rgba(245,158,11,.32),rgba(15,23,42,.65))' : 'rgba(15,23,42,.55)') +
+      ';border:1.5px solid ' + (isChamp ? '#fde047' : 'rgba(255,255,255,.16)') + ';">' +
+      '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<span style="font-size:18px;width:24px;text-align:center;font-weight:900;color:#fde047;">' + medals[idx] + '</span>' +
+        '<span class="mj-ava" style="width:32px;height:32px;flex-shrink:0;"><canvas width="72" height="72" data-ava="' + escapeHtml(row.formId) + '"></canvas></span>' +
+        '<div>' +
+          '<div style="font-size:13.5px;font-weight:900;color:#fff;">' + escapeHtml(row.name) + '</div>' +
+          '<div style="font-size:10px;color:#cbd5e1;">' + (wins[row.seat] || '東') + '位</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="font-size:18px;font-weight:900;color:' + scColor + ';">' + mjScoreText(row.sc) + ' 番</div>' +
+    '</div>';
+  }).join('');
+  body.innerHTML = html;
+  if (typeof mjDrawAvatars === 'function') mjDrawAvatars();
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden', 'false');
 }
 
 function mjGetAudioCtx() {
@@ -14956,7 +15553,7 @@ function mjPlateHTML(room, game, seat, opts) {
   const active = !!(game && room.status !== 'lobby' && game.turn === seat && game.phase !== 'ended');
   const filled = !!(info && info.code);
   const name = filled ? (info.playerName || info.catName || info.code) : '空位';
-  const sc = (room.scores && room.scores[seat]) || 0;
+  const sc = mjDisplayScore(room, seat);
   const wins = ['東', '南', '西', '北'];
   const dealerSeat = (game && game.dealer !== undefined && game.dealer !== null)
     ? Number(game.dealer)
@@ -15181,7 +15778,8 @@ function mjRenderMe(room, game) {
   const myDingLocked = !!(game && mjIsDingSeat(game, my));
   const canClick = (myTurn && !myDingLocked) || inSwap;
   const rawHand = game ? ((game.hands && game.hands[my]) || []).slice() : [];
-  const handKey = (inSwap ? 'SW:' + rawHand.join(',') : sorted.join(',')) + '|' + (drawnTile || '') + '|' + (canClick ? '1' : '0') + '|' + (inSwap ? 'S' : 'P');
+  const banKey = (game && game.chowBan && Number(game.chowBan.seat) === Number(my) && Array.isArray(game.chowBan.tiles)) ? game.chowBan.tiles.join(',') : '';
+  const handKey = (inSwap ? 'SW:' + rawHand.join(',') : sorted.join(',')) + '|' + (drawnTile || '') + '|' + (canClick ? '1' : '0') + '|' + (inSwap ? 'S' : 'P') + '|B:' + banKey;
   if (handEl.dataset.handKey !== handKey) {
     handEl.dataset.handKey = handKey;
     let html = '';
@@ -15193,7 +15791,8 @@ function mjRenderMe(room, game) {
       });
     } else {
       sorted.forEach(id => {
-        html += '<button type="button" class="mj-hand-tile" data-mj="tile" data-id="' + id + '"' + (canClick ? '' : ' disabled') + '>' + mjTileHTML(id) + '</button>';
+        const isBan = canClick && mjIsTileChowBanned(game, my, id);
+        html += '<button type="button" class="mj-hand-tile' + (isBan ? ' chow-ban' : '') + '" data-mj="tile" data-id="' + id + '"' + (canClick ? '' : ' disabled') + '>' + mjTileHTML(id) + '</button>';
       });
       if (drawnTile) {
         html += '<button type="button" class="mj-hand-tile drawn" data-mj="tile" data-id="' + drawnTile + '" data-drawn="1"' + (canClick ? '' : ' disabled') + '>' + mjTileHTML(drawnTile) + '</button>';
@@ -15609,7 +16208,7 @@ function mjResultHTML(room, game) {
   // Hero 狀態與標題
   let heroCls = 'draw';
   let headTxt = '🀄 荒牌流局';
-  let subTxt = '呢局冇人胡牌，由下一家做莊。';
+  let subTxt = '呢局冇人胡牌，莊家連莊（圈數維持）。';
   if (r.type === 'win') {
     heroCls = (r.eightFlowers || r.flowerHu) ? 'flower' : 'win';
     if (r.eightFlowers) {
@@ -15802,12 +16401,19 @@ function mjResultHTML(room, game) {
   if (isFinal) {
     const champ = ranked[0];
     body += '<div class="mj-rs-final">🏆 已完成全部 ' + Math.round(maxR / 4) + ' 圈（' + maxR + ' 局）！全場冠軍：' + escapeHtml(mjSeatName(room, champ.seat)) + '（' + mjScoreText(champ.sc) + ' 分）</div>';
+    const _frKey = String(room.code || '') + '_' + String(game.round || 0) + '_' + String(game.dealer || 0) + '_final';
+    if (window._mjFinalRankShownKey !== _frKey) {
+      window._mjFinalRankShownKey = _frKey;
+      setTimeout(() => { mjOpenFinalRankModal(mjRoom, mjRoom && mjRoom.game); }, 250);
+    }
   }
 
   // 底部固定按鈕列
   const btns = [];
   if (!isFinal) {
     btns.push(mjNextBtnHTML(room, game, 'mj-mini-btn pri'));
+  } else {
+    btns.push('<button type="button" class="mj-mini-btn pri" data-mj="openFinalRank">🏆 總排行</button>');
   }
   btns.push('<button type="button" class="mj-mini-btn" data-mj="copyLog" style="background:linear-gradient(180deg,#bae6fd,#38bdf8);color:#082f49;border-color:#0369a1;">📋 紀錄</button>');
   btns.push('<button type="button" class="mj-mini-btn" data-mj="leave" style="background:linear-gradient(180deg,#cbd5e1,#94a3b8);color:#0f172a;border-color:#475569;">離開</button>');
@@ -15891,6 +16497,7 @@ function mjBindEvents() {
     if (act === 'togglePeek') { mjPeekOpen = !mjPeekOpen; mjHaptic(12); if (mjRoom && mjRoom.game) mjRenderMe(mjRoom, mjRoom.game); return; }
     if (act === 'robSevenYes') { mjActRobSeven(true); return; }
     if (act === 'robSevenNo') { mjActRobSeven(false); return; }
+    if (act === 'openFinalRank') { if (mjRoom) mjOpenFinalRankModal(mjRoom, mjRoom.game); return; }
     if (act === 'copyLog') {
       const log = (mjRoom && mjRoom.game && mjRoom.game.log) || [];
       const sc = (mjRoom && mjRoom.scores) || [0,0,0,0];
