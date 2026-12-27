@@ -448,8 +448,8 @@
     cursor: pointer;
   }
   .mj-btn-mini:hover { background: rgba(254, 243, 199, 0.28); }
-  #mjSettings { position: fixed; inset: 0; z-index: 520; }
-  #mjSettings.show { display: flex; }
+  #mjSettings, #mjLaiLiveModal, #mjFinalRankModal { position: fixed; inset: 0; z-index: 520; }
+  #mjSettings.show, #mjLaiLiveModal.show, #mjFinalRankModal.show { display: flex; }
 
   /* ================= 頭像解鎖任務 & 激勵廣告彈窗 ================= */
   .mj-ava-grid {
@@ -12837,21 +12837,25 @@ function mjPassTurn(room, game, fromSeat) {
 }
 
 function mjAfterDiscard(room, game, seat, tileId) {
-  game.lastDiscard = { seat: seat, tile: tileId, ts: Date.now() };
+  const nowTs = Date.now();
+  game.lastDiscard = { seat: seat, tile: tileId, ts: nowTs };
   game.drawn = null;
   game.deadline = 0;
   const others = mjActiveSeats(room).filter(s => s !== seat);
   const nextSeat = mjNextSeat(room, seat);
+  // 暫設 game.claim 以令 mjClaimCapability 正確判斷 passLock（過水）及 mjIsDingSeat（已宣叮）
+  const prevPhase = game.phase;
+  game.phase = 'claim';
+  game.claim = { seat: seat, tile: tileId, createdAt: nowTs, deadline: nowTs + MJ_CLAIM_MS, claims: {} };
   let any = false;
   others.forEach(s => {
-    const o = mjClaimOptions(room, game, s, tileId);
+    const o = mjClaimCapability(room, game, s, tileId);
     const chowOk = (s === nextSeat && o.chow.length > 0);
     if (o.hu || o.pong || o.kong || chowOk) any = true;
   });
-  if (any) {
-    game.phase = 'claim';
-    game.claim = { seat: seat, tile: tileId, createdAt: Date.now(), deadline: Date.now() + MJ_CLAIM_MS, claims: {} };
-  } else {
+  if (!any) {
+    game.claim = null;
+    game.phase = prevPhase;
     mjCheckChase(room, game, seat, tileId);
     mjPassTurn(room, game, seat);
   }
@@ -13111,10 +13115,36 @@ function mjFinishWin(room, game, opt) {
   game.log.push((opt.selfDraw ? '自摸' : '食胡') + '：' + winners.map(w => mjSeatName(room, w)).join('、'));
 }
 
+function mjRecordPassLocks(room, game, c, isRob) {
+  if (!c || !c.tile) return;
+  if (!game.passLock) game.passLock = { hu: [[], [], [], []], pong: [[], [], [], []] };
+  if (!Array.isArray(game.passLock.hu)) game.passLock.hu = [[], [], [], []];
+  if (!Array.isArray(game.passLock.pong)) game.passLock.pong = [[], [], [], []];
+  const active = mjActiveSeats(room);
+  active.forEach(s => {
+    if (s === c.seat) return;
+    const ch = (c.claims && c.claims[s] && c.claims[s].type) || 'pass';
+    // 過水唔胡
+    if (ch !== 'hu' && mjCanWinWith(room, game, s, c.tile, false)) {
+      if (!Array.isArray(game.passLock.hu[s])) game.passLock.hu[s] = [];
+      if (!game.passLock.hu[s].includes(c.tile)) game.passLock.hu[s].push(c.tile);
+    }
+    // 過水唔碰：連續出同一隻牌時只可以碰第一隻，冇碰第一隻就鎖定直到自己摸下一隻牌
+    if (!isRob && ch !== 'pong' && ch !== 'kong' && !mjIsDingSeat(game, s)) {
+      const hand = (game.hands && game.hands[s]) || [];
+      if (hand.filter(x => x === c.tile).length >= 2) {
+        if (!Array.isArray(game.passLock.pong[s])) game.passLock.pong[s] = [];
+        if (!game.passLock.pong[s].includes(c.tile)) game.passLock.pong[s].push(c.tile);
+      }
+    }
+  });
+}
+
 function mjDoResolveClaim(room, game) {
   const isRob = game.phase === 'robkong';
   const c = isRob ? game.robKong : game.claim;
   if (!c) return false;
+  mjRecordPassLocks(room, game, c, isRob);
   const dist = (s) => ((s - c.seat + 4) % 4);
   const claimers = Object.keys(c.claims || {}).map(Number).filter(s => c.claims[s] && c.claims[s].type !== 'pass');
   const huSeats = claimers.filter(s => c.claims[s].type === 'hu').sort((a, b) => dist(a) - dist(b));
@@ -14785,29 +14815,55 @@ function mjOpenLaiLiveModal() {
   modal.setAttribute('aria-hidden', 'false');
 }
 
+function mjCalcFinalSettled(room) {
+  const base = [0, 1, 2, 3].map(s => Number((room && room.scores && room.scores[s]) || 0));
+  const laiDelta = [0, 0, 0, 0];
+  const ledger = (room && room.laiLedger && typeof room.laiLedger === 'object') ? room.laiLedger : {};
+  let pendingCount = 0;
+  Object.keys(ledger).forEach(k => {
+    const e = ledger[k];
+    if (!e) return;
+    const pay = Math.max(0, Number(e.total) || 0);
+    if (pay > 0) {
+      laiDelta[Number(e.from)] -= pay;
+      laiDelta[Number(e.to)] += pay;
+      pendingCount++;
+    }
+  });
+  const finalScores = [0, 1, 2, 3].map(s => base[s] + laiDelta[s]);
+  return { base, laiDelta, finalScores, pendingCount };
+}
+
 function mjOpenFinalRankModal(room, game) {
   const modal = document.getElementById('mjFinalRankModal');
   const body = document.getElementById('mjFinalRankBody');
   if (!modal || !body || !room) return;
   const maxR = Number(room.maxRounds) || 0;
   const wins = ['東', '南', '西', '北'];
+  const settled = mjCalcFinalSettled(room);
   const rows = [0, 1, 2, 3].map(s => {
     const info = mjSeatInfo(room, s);
     return {
       seat: s,
       name: mjSeatName(room, s),
       formId: (info && info.formId) || 'k_fluffy',
-      sc: mjDisplayScore(room, s)
+      base: settled.base[s],
+      laiDelta: settled.laiDelta[s],
+      sc: settled.finalScores[s]
     };
   }).sort((a, b) => b.sc - a.sc);
+  const sumCheck = rows.reduce((acc, r) => acc + r.sc, 0);
   const medals = ['👑', '🥈', '🥉', '4'];
-  let html = '';
-  if (maxR > 0) {
-    html += '<div style="text-align:center;font-size:11.5px;color:#fde68a;font-weight:800;margin-bottom:8px;">已完成全部 ' + Math.round(maxR / 4) + ' 圈（' + maxR + ' 局）實數結算</div>';
-  }
+  let html = '<div style="text-align:center;font-size:11.5px;color:#4ade80;font-weight:800;margin-bottom:8px;">' +
+    '✅ 已全數清算所有拉／踢數（四家總和：' + mjScoreText(sumCheck) + '）' +
+    (maxR > 0 ? ('｜共 ' + Math.round(maxR / 4) + ' 圈（' + maxR + ' 局）') : '') +
+    '</div>';
   html += rows.map((row, idx) => {
     const isChamp = idx === 0;
     const scColor = row.sc > 0 ? '#4ade80' : (row.sc < 0 ? '#f87171' : '#e2e8f0');
+    const subDetail = row.laiDelta !== 0
+      ? ('（已清底數 ' + mjScoreText(row.base) + '，拉數清算 ' + mjScoreText(row.laiDelta) + '）')
+      : '（實數已清）';
     return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;margin-bottom:7px;border-radius:12px;background:' +
       (isChamp ? 'linear-gradient(90deg,rgba(245,158,11,.32),rgba(15,23,42,.65))' : 'rgba(15,23,42,.55)') +
       ';border:1.5px solid ' + (isChamp ? '#fde047' : 'rgba(255,255,255,.16)') + ';">' +
@@ -14816,7 +14872,7 @@ function mjOpenFinalRankModal(room, game) {
         '<span class="mj-ava" style="width:32px;height:32px;flex-shrink:0;"><canvas width="72" height="72" data-ava="' + escapeHtml(row.formId) + '"></canvas></span>' +
         '<div>' +
           '<div style="font-size:13.5px;font-weight:900;color:#fff;">' + escapeHtml(row.name) + '</div>' +
-          '<div style="font-size:10px;color:#cbd5e1;">' + (wins[row.seat] || '東') + '位</div>' +
+          '<div style="font-size:10px;color:#cbd5e1;">' + (wins[row.seat] || '東') + '位 ' + subDetail + '</div>' +
         '</div>' +
       '</div>' +
       '<div style="font-size:18px;font-weight:900;color:' + scColor + ';">' + mjScoreText(row.sc) + ' 番</div>' +
@@ -16297,8 +16353,16 @@ function mjResultHTML(room, game) {
   }
 
   body += '<div class="mj-rs-side">';
-  // 四家總分排行榜（置頂右欄，橫向一屏必睇到）
-  const rankedTop = [0, 1, 2, 3].map(i => ({ seat: i, sc: Number(scores[i]) || 0 })).sort((a, b) => b.sc - a.sc);
+  // 四家即時實數排行榜（即時併入未清拉／踢數，與總排行榜一致；拉踢／清數後自動按差額更新）
+  const _settledTop = (typeof mjCalcFinalSettled === 'function')
+    ? mjCalcFinalSettled(room)
+    : { base: [0,1,2,3].map(i => Number(scores[i]) || 0), laiDelta: [0,0,0,0], finalScores: [0,1,2,3].map(i => Number(scores[i]) || 0), pendingCount: 0 };
+  const rankedTop = [0, 1, 2, 3].map(i => ({
+    seat: i,
+    base: _settledTop.base[i],
+    laiDelta: _settledTop.laiDelta[i],
+    sc: _settledTop.finalScores[i]
+  })).sort((a, b) => b.sc - a.sc);
   const medalsTop = ['🥇', '🥈', '🥉', '4️⃣'];
   let boardTopHtml = '';
   rankedTop.forEach((row, idx) => {
@@ -16307,6 +16371,9 @@ function mjResultHTML(room, game) {
     const nm = escapeHtml(mjShort(mjSeatName(room, i), 8));
     const isWin = winnerSeats.has(i);
     const isMe = (i === mjMySeat);
+    const laiTip = row.laiDelta !== 0
+      ? ('<span style="font-size:9px;color:#fde68a;font-weight:800;margin-left:3px;opacity:.9;">(含拉' + mjScoreText(row.laiDelta) + ')</span>')
+      : '';
     boardTopHtml += '<div class="mj-rs-row' + (isWin ? ' is-win' : '') + (isMe ? ' is-me' : '') + '">' +
       '<div class="mj-rs-row-l">' +
         '<span class="mj-rs-rank">' + medalsTop[idx] + '</span>' +
@@ -16314,10 +16381,10 @@ function mjResultHTML(room, game) {
         (i === game.dealer ? '<span class="mj-rs-badge">莊</span>' : '') +
         (mjIsBot(info) ? '<span class="mj-rs-badge bot">🤖</span>' : '') +
       '</div>' +
-      '<b class="mj-rs-sc ' + (row.sc < 0 ? 'neg' : 'pos') + '">' + mjScoreText(row.sc) + '</b>' +
+      '<b class="mj-rs-sc ' + (row.sc < 0 ? 'neg' : 'pos') + '">' + mjScoreText(row.sc) + laiTip + '</b>' +
     '</div>';
   });
-  body += '<div class="mj-rs-sec-tit"><span>總分排行</span><span>' + (maxR > 0 ? ('共 ' + Math.round(maxR / 4) + ' 圈（' + maxR + ' 局）') : '無限圈') + '</span></div>' +
+  body += '<div class="mj-rs-sec-tit"><span>總分排行（含未清拉數）</span><span>' + (maxR > 0 ? ('共 ' + Math.round(maxR / 4) + ' 圈（' + maxR + ' 局）') : '無限圈') + '</span></div>' +
     '<div class="mj-rs-board">' + boardTopHtml + '</div>';
 
   // ===== 港式台牌正宗「拉／踢半」記帳面板（V12）=====
