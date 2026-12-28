@@ -2641,14 +2641,32 @@
     animation:mjLastDiscPulse .95s ease-in-out infinite;
   }
   .mj-pond .mj-tile.mj-last-disc::after{
-    content:'新';position:absolute;top:-6px;right:-6px;z-index:7;
-    background:#dc2626;color:#fff;font-size:9px;font-weight:900;line-height:1;
-    padding:2px 3px;border-radius:999px;border:1px solid #fde047;
-    box-shadow:0 1px 3px rgba(0,0,0,.65);
+    content:'新';position:absolute;top:-6px;right:-5px;z-index:7;
+    background:#dc2626;color:#fff;font-size:6.5px;font-weight:900;line-height:1;
+    padding:1px 2px;border-radius:999px;border:1px solid #fde047;
+    box-shadow:0 1px 2px rgba(0,0,0,.65);pointer-events:none;
   }
   @keyframes mjLastDiscPulse{
     0%,100%{transform:scale(1);filter:brightness(1.05);}
     50%{transform:scale(1.1);filter:brightness(1.22);}
+  }
+  /* 叮牌打出打橫擺放（若被搶走則順延至下一隻摸打之牌） */
+  .mj-pond .mj-tile.mj-ding-disc{
+    transform:rotate(90deg);
+    transform-origin:center center;
+    margin:0 calc(var(--h) * 0.16);
+    box-shadow:0 2px 4px rgba(0,0,0,.45),0 0 0 1px rgba(253,224,71,.55);
+  }
+  .slot-left .mj-pond .mj-tile.mj-ding-disc,
+  .slot-right .mj-pond .mj-tile.mj-ding-disc{
+    margin:calc(var(--h) * 0.12) 0;
+  }
+  .mj-pond .mj-tile.mj-ding-disc.mj-last-disc{
+    animation:mjLastDiscPulseDing .95s ease-in-out infinite;
+  }
+  @keyframes mjLastDiscPulseDing{
+    0%,100%{transform:rotate(90deg) scale(1);filter:brightness(1.05);}
+    50%{transform:rotate(90deg) scale(1.1);filter:brightness(1.22);}
   }
 
   /* 中央轉盤 */
@@ -5739,6 +5757,8 @@
     if (resultKey && store.recordedKeys[resultKey]) return;
     const myCode = ensureMyFriendCode();
     const seats = Array.isArray(room.seats) ? room.seats : [];
+    // 只計算四個真人打嘅場（有任何電腦或空位都唔計入本月戰績）
+    if (seats.length < 4 || seats.some(st => !st || !st.code || st.isBot)) return;
     const mySeat = seats.findIndex(st => st && st.code === myCode);
     if (mySeat < 0) return;
 
@@ -5815,7 +5835,7 @@
         '<div class="mj-stat-card"><div class="mj-stat-val">' + (Number(rec.wins) || 0) + '</div><div class="mj-stat-lbl">胡牌局數</div></div>' +
         '<div class="mj-stat-card"><div class="mj-stat-val">' + (Number(rec.rounds) || 0) + '</div><div class="mj-stat-lbl">本月總局數</div></div>' +
       '</div>' +
-      '<div style="font-size:10.5px;color:#78350f;text-align:center;font-weight:700;">數據儲存於本機瀏覽器，每月自動獨立統計。</div>';
+      '<div style="font-size:10.5px;color:#78350f;text-align:center;font-weight:700;">數據儲存於本機瀏覽器，每月自動獨立統計（僅計算 4 位真人牌局）。</div>';
   }
 
   function mjOpenStatsModal() {
@@ -12122,6 +12142,8 @@ function mjNewGame(room, roundNo, dealer) {
     drawn: null,
     ding: [false, false, false, false],
     dingFresh: [false, false, false, false],
+    dingTileIdx: [-1, -1, -1, -1],
+    dingNeedSideways: [false, false, false, false],
     tianDing: [false, false, false, false],
     deiDing: [false, false, false, false],
     tianDingEligible: [false, false, false, false],
@@ -13814,7 +13836,18 @@ function mjApplyClaimMeld(room, game, seat, c, kind) {
   const claim = (c.claims || {})[seat];
   const pile = game.discards[from] || [];
   const di = pile.lastIndexOf(tile);
-  if (di >= 0) pile.splice(di, 1);
+  if (di >= 0) {
+    pile.splice(di, 1);
+    if (Array.isArray(game.dingTileIdx) && game.dingTileIdx[from] >= 0) {
+      if (di === game.dingTileIdx[from]) {
+        game.dingTileIdx[from] = -1;
+        if (!Array.isArray(game.dingNeedSideways)) game.dingNeedSideways = [false, false, false, false];
+        game.dingNeedSideways[from] = true;
+      } else if (di < game.dingTileIdx[from]) {
+        game.dingTileIdx[from] -= 1;
+      }
+    }
+  }
   game.meldCount = (game.meldCount || 0) + 1;
   game.chase = { tile: null, seats: [] };
   const melds = game.melds[seat] || (game.melds[seat] = []);
@@ -14158,6 +14191,11 @@ function mjAutoDiscardTx(room, game) {
   if (game.ding[seat] && !mjIsTenpaiWith(room, game, seat)) { game.ding[seat] = false; game.dingFresh[seat] = false; }
   game.drawn = null;
   (game.discards[seat] = game.discards[seat] || []).push(id);
+  if (Array.isArray(game.dingNeedSideways) && game.dingNeedSideways[seat]) {
+    if (!Array.isArray(game.dingTileIdx)) game.dingTileIdx = [-1, -1, -1, -1];
+    game.dingTileIdx[seat] = game.discards[seat].length - 1;
+    game.dingNeedSideways[seat] = false;
+  }
   game.discardCount = (game.discardCount || 0) + 1;
   game.log.push(mjSeatName(room, seat) + ' 打出 ' + mjTileText(id));
   mjAfterDiscard(room, game, seat, id);
@@ -14186,12 +14224,19 @@ function mjActDiscard(tileId, withDing) {
       }
       game.ding[my] = true;
       game.dingFresh[my] = true;
+      if (!Array.isArray(game.dingNeedSideways)) game.dingNeedSideways = [false, false, false, false];
+      game.dingNeedSideways[my] = true;
     } else if (game.ding[my]) {
       if (!mjIsTenpaiWith(room, game, my)) { game.ding[my] = false; game.dingFresh[my] = false; }
     }
     game.drawn = null;
     game.discardCount = (game.discardCount || 0) + 1;
     (game.discards[my] = game.discards[my] || []).push(tileId);
+    if (Array.isArray(game.dingNeedSideways) && game.dingNeedSideways[my]) {
+      if (!Array.isArray(game.dingTileIdx)) game.dingTileIdx = [-1, -1, -1, -1];
+      game.dingTileIdx[my] = game.discards[my].length - 1;
+      game.dingNeedSideways[my] = false;
+    }
     game.log.push(mjSeatName(room, my) + ' 打出 ' + mjTileText(tileId));
     mjAfterDiscard(room, game, my, tileId);
     return true;
@@ -14351,8 +14396,12 @@ function mjActTianDing(declare) {
     g.tianDingDone[my] = true;
     if (declare && g.tianDingEligible && g.tianDingEligible[my]) {
       if (!Array.isArray(g.tianDing)) g.tianDing = [false, false, false, false];
+      if (!Array.isArray(g.dingTileIdx)) g.dingTileIdx = [-1, -1, -1, -1];
+      if (!Array.isArray(g.dingNeedSideways)) g.dingNeedSideways = [false, false, false, false];
       g.tianDing[my] = true;
       g.ding[my] = true;
+      g.dingNeedSideways[my] = true;
+      g.dingTileIdx[my] = -1;
       g.log.push(mjSeatName(r, my) + ' 宣告「天叮」（+60番）！');
     }
     const pending = mjActiveSeats(r).filter(s => g.tianDingEligible && g.tianDingEligible[s] && !g.tianDingDone[s]);
@@ -16038,6 +16087,10 @@ function mjHostTick() {
           g.tianDingDone[s] = true;
           g.tianDing[s] = true;
           g.ding[s] = true;
+          if (!Array.isArray(g.dingTileIdx)) g.dingTileIdx = [-1, -1, -1, -1];
+          if (!Array.isArray(g.dingNeedSideways)) g.dingNeedSideways = [false, false, false, false];
+          g.dingNeedSideways[s] = true;
+          g.dingTileIdx[s] = -1;
           g.log.push(mjSeatName(r, s) + ' 宣告「天叮」（+60番）！');
         });
         const pend = mjActiveSeats(r).filter(s => g.tianDingEligible && g.tianDingEligible[s] && !g.tianDingDone[s]);
@@ -16131,18 +16184,27 @@ function mjHostTick() {
         if (isBotS && notDingYet && mjIsTenpaiWith(r, g, s)) {
           if (isFirst) {
             if (!Array.isArray(g.deiDing)) g.deiDing = [false, false, false, false];
+            if (!Array.isArray(g.dingNeedSideways)) g.dingNeedSideways = [false, false, false, false];
             g.deiDing[s] = true; g.ding[s] = true; g.dingFresh[s] = true;
+            g.dingNeedSideways[s] = true;
             g.log.push(mjSeatName(r, s) + ' 宣告「地叮」（+40番）！');
           } else if (mjWallLeft(g) >= 14 && mjBotShouldDeclareDing(r, g, s, hand, mjBotVisibleCounts(g), false)) {
             if (!Array.isArray(g.ding)) g.ding = [false, false, false, false];
             if (!Array.isArray(g.dingFresh)) g.dingFresh = [false, false, false, false];
+            if (!Array.isArray(g.dingNeedSideways)) g.dingNeedSideways = [false, false, false, false];
             g.ding[s] = true; g.dingFresh[s] = true;
+            g.dingNeedSideways[s] = true;
             g.log.push(mjSeatName(r, s) + ' 宣告「叮」！');
           }
         }
         g.drawn = null;
         g.discardCount = (g.discardCount || 0) + 1;
         (g.discards[s] = g.discards[s] || []).push(pick);
+        if (Array.isArray(g.dingNeedSideways) && g.dingNeedSideways[s]) {
+          if (!Array.isArray(g.dingTileIdx)) g.dingTileIdx = [-1, -1, -1, -1];
+          g.dingTileIdx[s] = g.discards[s].length - 1;
+          g.dingNeedSideways[s] = false;
+        }
         g.log.push(mjSeatName(r, s) + ' 打出 ' + mjTileText(pick));
         mjAfterDiscard(r, g, s, pick);
         return true;
@@ -17326,9 +17388,14 @@ function mjPondHTML(discards, seatIdx, gameObj) {
   if (!discards || !discards.length) return '';
   const last = gameObj && gameObj.lastDiscard;
   const isLastSeat = (typeof seatIdx === 'number' && last && last.seat === seatIdx);
+  const dingIdx = (typeof seatIdx === 'number' && gameObj && Array.isArray(gameObj.dingTileIdx))
+    ? Number(gameObj.dingTileIdx[seatIdx])
+    : -1;
   return '<div class="mj-pond">' + discards.map((id, idx) => {
-    const cls = (isLastSeat && idx === discards.length - 1) ? 'mj-last-disc' : '';
-    return mjTileHTML(id, cls);
+    const clsList = [];
+    if (isLastSeat && idx === discards.length - 1) clsList.push('mj-last-disc');
+    if (dingIdx >= 0 && idx === dingIdx) clsList.push('mj-ding-disc');
+    return mjTileHTML(id, clsList.join(' '));
   }).join('') + '</div>';
 }
 
@@ -18386,6 +18453,7 @@ function mjInit() {
       const code = mjGenCode();
       mjLocalMode = true;
       const localDoc = mjBuildRoomDoc(code, me, 'LOCAL');
+      localDoc.maxRounds = 4; // 單人電腦開局預設只打一圈（4 局：東 1 至 東 4）
       if (!Array.isArray(localDoc.seats)) localDoc.seats = [me, null, null, null];
       for (let i = 0; i < 4; i++) {
         if (!localDoc.seats[i] || !localDoc.seats[i].code) {
