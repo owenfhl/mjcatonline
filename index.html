@@ -15733,9 +15733,19 @@ function mjTrimPayloadForBandwidth(doc) {
   const trimGameObj = (g) => {
     if (!g || typeof g !== 'object') return false;
     let changed = false;
-    if (Array.isArray(g.log) && g.log.length > 10) {
-      g.log = g.log.slice(-10);
+    if (Array.isArray(g.log) && g.log.length > 3) {
+      g.log = g.log.slice(-3);
       changed = true;
+    }
+    if (g.phase && g.phase !== 'swaproll' && g.phase !== 'swap' && g.swap) {
+      delete g.swap;
+      changed = true;
+    }
+    if (g.phase === 'ended') {
+      if (g.passLock) { delete g.passLock; changed = true; }
+      if (g.tianDingEligible) { delete g.tianDingEligible; changed = true; }
+      if (g.tianDingDone) { delete g.tianDingDone; changed = true; }
+      if (g.flowerHuDone) { delete g.flowerHuDone; changed = true; }
     }
     if (Array.isArray(g.wall) && g.wall.length > 0) {
       if (g.phase === 'ended') {
@@ -15765,6 +15775,15 @@ function mjTrimPayloadForBandwidth(doc) {
       const g = JSON.parse(doc.gameJson);
       if (trimGameObj(g)) doc.gameJson = JSON.stringify(g);
     } catch (_) {}
+  }
+  // 精簡 seats 內空白／非電腦多餘欄位
+  if (Array.isArray(doc.seats)) {
+    doc.seats.forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      if (!s.isBot) { delete s.botDiff; delete s.isBot; }
+      if (s.catName === '' || s.catName === s.playerName) delete s.catName;
+      if (s.uid === '') delete s.uid;
+    });
   }
   return doc;
 }
@@ -16231,6 +16250,13 @@ function mjLeaveRoom() {
     mjSaveResume(code);
   } else {
     mjClearResume();
+    // 散檯自動清理：大廳最後一人離開或完局後無其他真人時，清除舊房間（連 chat 一併清空）
+    if (code && !mjLocalMode && cloudRtdb && cloudUser && mjRoom && Array.isArray(mjRoom.seats)) {
+      const otherHumans = mjRoom.seats.filter((s, idx) => idx !== my && s && s.code && !mjIsBot(s));
+      if (otherHumans.length === 0) {
+        try { mjRoomRef(code).remove().catch(() => {}); } catch (_) {}
+      }
+    }
   }
   mjCloseRoom();
 }
