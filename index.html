@@ -15729,10 +15729,43 @@ function mjErrText(err) {
 // （呢個 app 其他雲端功能全部用 get/update/set + onSnapshot，冇用 transaction，
 //   所以呢度都唔用 transaction，確保同對戰房走同一條已知行得通嘅路。）
 function mjTrimPayloadForBandwidth(doc) {
-  if (!doc || !doc.game || typeof doc.game !== 'object') return doc;
-  const g = doc.game;
-  if (Array.isArray(g.log) && g.log.length > 30) g.log = g.log.slice(-30);
-  if (g.phase === 'ended' && Array.isArray(g.wall) && g.wall.length > 0) g.wall = [];
+  if (!doc || typeof doc !== 'object') return doc;
+  const trimGameObj = (g) => {
+    if (!g || typeof g !== 'object') return false;
+    let changed = false;
+    if (Array.isArray(g.log) && g.log.length > 10) {
+      g.log = g.log.slice(-10);
+      changed = true;
+    }
+    if (Array.isArray(g.wall) && g.wall.length > 0) {
+      if (g.phase === 'ended') {
+        g.wall = [];
+        g.head = 0;
+        g.tail = -1;
+        changed = true;
+      } else if (Number.isInteger(g.head) && Number.isInteger(g.tail)) {
+        const h = Math.max(0, g.head);
+        const t = Math.min(g.wall.length - 1, g.tail);
+        if (h > 0 || t < g.wall.length - 1) {
+          g.wall = (h <= t) ? g.wall.slice(h, t + 1) : [];
+          g.head = 0;
+          g.tail = g.wall.length - 1;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  };
+  // 舊版誤查 doc.game，實際線上資料存喺 doc.gameJson 字串入面，現已兩邊同步壓縮
+  if (doc.game && typeof doc.game === 'object') {
+    trimGameObj(doc.game);
+  }
+  if (typeof doc.gameJson === 'string' && doc.gameJson) {
+    try {
+      const g = JSON.parse(doc.gameJson);
+      if (trimGameObj(g)) doc.gameJson = JSON.stringify(g);
+    } catch (_) {}
+  }
   return doc;
 }
 
