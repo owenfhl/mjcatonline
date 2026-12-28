@@ -3723,6 +3723,37 @@
   .mj-chat-bubble.pos-top{transform:translateX(-50%);}
   .mj-chat-bubble.pos-left{transform:translateY(-50%);}
   .mj-chat-bubble.pos-right{transform:translateY(-50%);}
+  /* 120+ 番高光戰報卡按鈕與視窗 */
+  .mj-hl-btn{
+    display:inline-flex;align-items:center;gap:4px;margin-top:4px;
+    padding:4px 10px;border-radius:6px;cursor:pointer;
+    background:linear-gradient(180deg,#fde047,#f59e0b);
+    color:#451a03;border:2px solid #78350f;
+    font-size:.76em;font-weight:900;box-shadow:0 2px 0 #451a03;
+  }
+  .mj-hl-btn:active{transform:translateY(1px);box-shadow:0 1px 0 #451a03;}
+  #mjHighlightModal .mj-hl-card{
+    background:linear-gradient(180deg,#123a2c,#092118);
+    border:3px solid #facc15;border-radius:10px;padding:10px 12px;
+    max-width:92%;max-height:92%;width:520px;
+    box-shadow:0 8px 28px rgba(0,0,0,.65);
+    display:flex;flex-direction:column;gap:8px;align-items:center;
+  }
+  #mjHighlightModal .mj-hl-img{
+    width:100%;height:auto;border-radius:6px;border:2px solid #f59e0b;display:block;
+    box-shadow:0 4px 12px rgba(0,0,0,.5);
+  }
+  #mjHighlightModal .mj-hl-actions{display:flex;gap:8px;width:100%;justify-content:center;}
+  #mjHighlightModal .mj-hl-actions button{
+    flex:1;max-width:160px;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:900;cursor:pointer;
+    border:2px solid #451a03;box-shadow:0 2px 0 #451a03;
+  }
+  /* 第二局開始嘅精簡貓咪情緒標籤 */
+  .mj-tag.mood-win{background:linear-gradient(180deg,#fef08a,#f59e0b);color:#451a03;border-color:#92400e;animation:mjMoodPop .55s ease-out;}
+  .mj-tag.mood-sweat{background:linear-gradient(180deg,#bae6fd,#38bdf8);color:#0c4a6e;border-color:#0369a1;animation:mjMoodPop .55s ease-out;}
+  @keyframes mjMoodPop{0%{transform:scale(.6);opacity:.2;}70%{transform:scale(1.12);opacity:1;}100%{transform:scale(1);opacity:1;}}
+  /* 好友畫面宿敵紀錄 */
+  .mj-fr-rival{font-size:10.5px;color:#92400e;font-weight:800;margin-top:2px;line-height:1.25;}
 
   /* 內嵌喺 .mj-stage 嘅橫向貼圖／短句選擇彈窗（隨強制橫屏一齊旋轉） */
   .mj-stage-chat-bg{
@@ -4623,7 +4654,20 @@
     <div class="mj-lobby" id="mjLobby"></div>
     <div class="mj-result" id="mjResult"></div>
         <!-- 橫向貼圖 & 短句選擇彈窗（放於 .mj-stage 內，強制橫屏時同步橫向顯示） -->
-    <div class="mj-stage-chat-bg" id="mjChatModal" aria-hidden="true">
+    <div class="mj-stage-chat-bg" id="mjHighlightModal" aria-hidden="true">
+        <div class="mj-hl-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;color:#fde68a;font-size:13px;font-weight:900;">
+            <span>🏆 高光戰報卡（120+ 番達成）</span>
+            <button type="button" class="mj-modal-close" id="btnMjHlClose" style="width:24px;height:24px;font-size:12px;">✕</button>
+          </div>
+          <img id="mjHlImg" class="mj-hl-img" alt="貓咪麻將高光戰報卡">
+          <div class="mj-hl-actions">
+            <button type="button" id="btnMjHlDownload" style="background:linear-gradient(180deg,#fde047,#f59e0b);color:#451a03;">📥 下載圖片</button>
+            <button type="button" id="btnMjHlShare" style="background:linear-gradient(180deg,#34d399,#059669);color:#fff;border-color:#064e3b;">📤 分享戰報</button>
+          </div>
+        </div>
+      </div>
+      <div class="mj-stage-chat-bg" id="mjChatModal" aria-hidden="true">
       <div class="mj-stage-chat-box">
         <div class="mj-stage-chat-head">
           <span>💬 貼圖・短句（停留 4 秒・冷卻 6 秒）</span>
@@ -4712,7 +4756,17 @@
           <span>🏆 牌局完結・四家實數排行榜</span>
           <button type="button" class="mj-mini-btn" id="btnMjFinalRankCloseX" style="padding:2px 8px;min-height:26px;">✕</button>
         </div>
-        <div id="mjFinalRankBody" style="max-height:58vh;overflow-y:auto;padding:4px 0;"></div>
+        <div id="mjFinalRankBody" style="max-height:52vh;overflow-y:auto;padding:4px 0;"></div>
+        <div id="mjRematchBar" style="display:flex;flex-direction:column;gap:5px;padding:7px 8px;margin-top:4px;border-radius:10px;background:rgba(15,23,42,.55);border:1.5px solid rgba(250,204,21,.45);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <span id="mjRematchStatus" style="font-size:11px;color:#fde68a;font-weight:800;">再戰投票：0 / 0</span>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="mj-mini-btn" id="btnMjRematchShuffle" style="font-size:10.5px;padding:3px 7px;min-height:24px;">🔀 隨機換位</button>
+              <button type="button" class="mj-mini-btn" id="btnMjRematchKeep" style="font-size:10.5px;padding:3px 7px;min-height:24px;">📌 保留座位</button>
+            </div>
+          </div>
+          <button type="button" class="mj-mini-btn" id="btnMjRematchVote" style="width:100%;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;border-color:#14532d;font-weight:900;">🔁 再戰一局</button>
+        </div>
         <div class="mj-set-foot" style="gap:6px;flex-wrap:wrap;justify-content:center;">
           <button type="button" class="mj-mini-btn" id="btnMjFinalRankDetail" style="background:linear-gradient(180deg,#bae6fd,#38bdf8);color:#082f49;border-color:#0369a1;">查看明細</button>
           <button type="button" class="mj-mini-btn" id="btnMjFinalRankCopy" style="background:linear-gradient(180deg,#fef08a,#f59e0b);color:#2b1605;border-color:#92400e;">📋 複製總結</button>
@@ -4720,6 +4774,20 @@
         </div>
       </div>
     </div>
+
+<!-- 宿敵對戰紀錄視窗 -->
+<div class="mj-modal-bg" id="mjRivalModal" aria-hidden="true" style="z-index:540;">
+  <div class="mj-modal-card" style="max-width:360px;">
+    <div class="mj-modal-head">
+      <span id="mjRivalTitle">⚔️ 宿敵對戰紀錄</span>
+      <button type="button" class="mj-modal-close" id="btnMjRivalClose">✕</button>
+    </div>
+    <div class="mj-modal-body" id="mjRivalBody"></div>
+    <div class="mj-modal-foot">
+      <button type="button" class="ok" id="btnMjRivalDone">關閉</button>
+    </div>
+  </div>
+</div>
 
 <!-- 本月戰績（本機紀錄） -->
 <div class="mj-modal-bg" id="mjStatsModal" aria-hidden="true">
@@ -5063,33 +5131,65 @@
     px(4, 10, 1, 1, '#f472b6');
     px(11, 10, 1, 1, '#f472b6');
 
-    // Eye styles
+    // Eye styles + dynamic mood override (ding / selfdraw / streak / shock / cry)
+    const mKey = String(_mood || 'happy');
     const eye = st.eyeType || 'round';
-    if (eye === 'happy') {
+    if (mKey === 'cry') {
+      px(4, 8, 3, 1, '#1e1b2e'); px(9, 8, 3, 1, '#1e1b2e');
+      px(5, 9, 1, 4, '#38bdf8'); px(10, 9, 1, 4, '#38bdf8');
+      px(5, 10, 1, 1, '#bae6fd'); px(10, 10, 1, 1, '#bae6fd');
+      px(7, 10, 2, 1, '#fb7185');
+      px(6, 12, 4, 1, '#2b1d28'); px(7, 11, 2, 1, '#2b1d28');
+    } else if (mKey === 'shock') {
+      px(4, 8, 2, 2, '#ffffff'); px(5, 8, 1, 2, '#1e1b2e');
+      px(10, 8, 2, 2, '#ffffff'); px(10, 8, 1, 2, '#1e1b2e');
+      px(12, 6, 2, 2, '#38bdf8'); px(13, 5, 1, 1, '#bae6fd');
+      px(7, 10, 2, 1, '#fb7185');
+      px(7, 11, 2, 2, '#9f1239');
+    } else if (mKey === 'ding') {
+      px(4, 8, 2, 2, '#f97316'); px(5, 8, 1, 1, '#fef08a');
+      px(10, 8, 2, 2, '#f97316'); px(10, 8, 1, 1, '#fef08a');
+      px(1, 5, 2, 2, '#facc15'); px(13, 5, 2, 2, '#facc15');
+      px(7, 10, 2, 1, '#fb7185');
+      px(6, 11, 4, 1, '#2b1d28');
+    } else if (mKey === 'selfdraw') {
       px(4, 9, 1, 1, '#1e1b2e'); px(5, 8, 1, 1, '#1e1b2e'); px(6, 9, 1, 1, '#1e1b2e');
       px(9, 9, 1, 1, '#1e1b2e'); px(10, 8, 1, 1, '#1e1b2e'); px(11, 9, 1, 1, '#1e1b2e');
-    } else if (eye === 'sleep') {
-      px(4, 9, 3, 1, '#1e1b2e'); px(9, 9, 3, 1, '#1e1b2e');
-    } else if (eye === 'wink') {
-      px(5, 9, 1, 1, '#1e1b2e'); px(9, 9, 3, 1, '#1e1b2e');
-    } else if (eye === 'spark') {
-      px(5, 8, 1, 2, '#1e1b2e'); px(5, 8, 1, 1, '#fef08a');
-      px(10, 8, 1, 2, '#1e1b2e'); px(10, 8, 1, 1, '#fef08a');
-    } else if (eye === 'fierce') {
-      px(4, 8, 2, 1, '#7f1d1d'); px(5, 9, 1, 1, '#1e1b2e');
-      px(10, 8, 2, 1, '#7f1d1d'); px(10, 9, 1, 1, '#1e1b2e');
-    } else if (eye === 'shades') {
-      px(4, 8, 3, 2, '#0f172a'); px(9, 8, 3, 2, '#0f172a'); px(7, 8, 2, 1, '#0f172a');
-      px(5, 8, 1, 1, '#94a3b8'); px(10, 8, 1, 1, '#94a3b8');
-    } else if (eye === 'visor') {
-      px(4, 8, 8, 2, '#0f172a'); px(4, 8, 8, 1, '#38bdf8'); px(5, 9, 2, 1, '#e879f9');
+      px(1, 4, 1, 2, '#fde047'); px(14, 4, 1, 2, '#fde047');
+      px(7, 10, 2, 1, '#fb7185');
+      px(6, 11, 4, 1, '#e11d48'); px(7, 12, 2, 1, '#fda4af');
+    } else if (mKey === 'streak') {
+      px(4, 8, 3, 2, '#78350f'); px(5, 8, 1, 1, '#fde047');
+      px(9, 8, 3, 2, '#78350f'); px(10, 8, 1, 1, '#fde047');
+      px(13, 3, 2, 2, '#f97316'); px(13, 2, 1, 1, '#fde047');
+      px(7, 10, 2, 1, '#fb7185');
+      px(6, 11, 1, 1, '#2b1d28'); px(7, 11, 3, 1, '#2b1d28');
     } else {
-      px(5, 9, 1, 1, '#1e1b2e'); px(10, 9, 1, 1, '#1e1b2e');
+      if (eye === 'happy') {
+        px(4, 9, 1, 1, '#1e1b2e'); px(5, 8, 1, 1, '#1e1b2e'); px(6, 9, 1, 1, '#1e1b2e');
+        px(9, 9, 1, 1, '#1e1b2e'); px(10, 8, 1, 1, '#1e1b2e'); px(11, 9, 1, 1, '#1e1b2e');
+      } else if (eye === 'sleep') {
+        px(4, 9, 3, 1, '#1e1b2e'); px(9, 9, 3, 1, '#1e1b2e');
+      } else if (eye === 'wink') {
+        px(5, 9, 1, 1, '#1e1b2e'); px(9, 9, 3, 1, '#1e1b2e');
+      } else if (eye === 'spark') {
+        px(5, 8, 1, 2, '#1e1b2e'); px(5, 8, 1, 1, '#fef08a');
+        px(10, 8, 1, 2, '#1e1b2e'); px(10, 8, 1, 1, '#fef08a');
+      } else if (eye === 'fierce') {
+        px(4, 8, 2, 1, '#7f1d1d'); px(5, 9, 1, 1, '#1e1b2e');
+        px(10, 8, 2, 1, '#7f1d1d'); px(10, 9, 1, 1, '#1e1b2e');
+      } else if (eye === 'shades') {
+        px(4, 8, 3, 2, '#0f172a'); px(9, 8, 3, 2, '#0f172a'); px(7, 8, 2, 1, '#0f172a');
+        px(5, 8, 1, 1, '#94a3b8'); px(10, 8, 1, 1, '#94a3b8');
+      } else if (eye === 'visor') {
+        px(4, 8, 8, 2, '#0f172a'); px(4, 8, 8, 1, '#38bdf8'); px(5, 9, 2, 1, '#e879f9');
+      } else {
+        px(5, 9, 1, 1, '#1e1b2e'); px(10, 9, 1, 1, '#1e1b2e');
+      }
+      // Nose & mouth
+      px(7, 10, 2, 1, '#fb7185');
+      px(6, 11, 1, 1, '#2b1d28'); px(9, 11, 1, 1, '#2b1d28'); px(7, 11, 2, 1, '#2b1d28');
     }
-
-    // Nose & mouth
-    px(7, 10, 2, 1, '#fb7185');
-    px(6, 11, 1, 1, '#2b1d28'); px(9, 11, 1, 1, '#2b1d28'); px(7, 11, 2, 1, '#2b1d28');
 
     // Scarf
     px(4, 13, 8, 2, st.scarf || '#b91c1c');
@@ -5738,6 +5838,7 @@
     const raw = loadJSON(MJ_STATS_KEY, {});
     if (!raw.months || typeof raw.months !== 'object') raw.months = {};
     if (!raw.recordedKeys || typeof raw.recordedKeys !== 'object') raw.recordedKeys = {};
+    if (!raw.rivals || typeof raw.rivals !== 'object') raw.rivals = {};
     return raw;
   }
 
@@ -5774,6 +5875,42 @@
         rec.wins = (Number(rec.wins) || 0) + 1;
         rec.totalFan = (Number(rec.totalFan) || 0) + fan;
         if (fan > (Number(rec.bestFan) || 0)) rec.bestFan = fan;
+      }
+    }
+    // 宿敵對戰紀錄（同樣只計算 4 位真人牌局）
+    if (!store.rivals || typeof store.rivals !== 'object') store.rivals = {};
+    const resType = game.result.type;
+    const winnersArr = (resType === 'win' && Array.isArray(game.result.winners)) ? game.result.winners : [];
+    const myWinObj = winnersArr.find(w => Number(w.seat) === mySeat) || null;
+    const loserSeat = (resType === 'win' && game.result.loser !== undefined && game.result.loser !== null) ? Number(game.result.loser) : -1;
+    for (let s = 0; s < 4; s++) {
+      if (s === mySeat) continue;
+      const oppCode = String((seats[s] && seats[s].code) || '').toUpperCase();
+      if (!oppCode) continue;
+      if (!store.rivals[oppCode] || typeof store.rivals[oppCode] !== 'object') {
+        store.rivals[oppCode] = { games: 0, myWins: 0, theirWins: 0, myDealIn: 0, theirDealIn: 0, bestFan: 0, myLaiCount: 0, theirLaiCount: 0 };
+      }
+      const rv = store.rivals[oppCode];
+      rv.games = (Number(rv.games) || 0) + 1;
+      if (Array.isArray(game.laiEvents)) {
+        game.laiEvents.forEach(ev => {
+          if (!ev || ev.kind !== 'pull') return;
+          if (Number(ev.to) === mySeat && Number(ev.from) === s) rv.myLaiCount = (Number(rv.myLaiCount) || 0) + 1;
+          else if (Number(ev.to) === s && Number(ev.from) === mySeat) rv.theirLaiCount = (Number(rv.theirLaiCount) || 0) + 1;
+        });
+      }
+      if (resType === 'win') {
+        if (myWinObj && (myWinObj.selfDraw || loserSeat === s)) {
+          rv.myWins = (Number(rv.myWins) || 0) + 1;
+          if (!myWinObj.selfDraw && loserSeat === s) rv.theirDealIn = (Number(rv.theirDealIn) || 0) + 1;
+          const myF = Math.max(0, Number(myWinObj.fan) || 0);
+          if (myF > (Number(rv.bestFan) || 0)) rv.bestFan = myF;
+        }
+        const theirWinObj = winnersArr.find(w => Number(w.seat) === s) || null;
+        if (theirWinObj && (theirWinObj.selfDraw || loserSeat === mySeat)) {
+          rv.theirWins = (Number(rv.theirWins) || 0) + 1;
+          if (!theirWinObj.selfDraw && loserSeat === mySeat) rv.myDealIn = (Number(rv.myDealIn) || 0) + 1;
+        }
       }
     }
     if (resultKey) {
@@ -6319,6 +6456,8 @@
     }
     if (!box) return;
 
+    const _rvStore = mjLoadStatsStore();
+    const _rivalsMap = (_rvStore && _rvStore.rivals) || {};
     const list = mjLoadFriends();
     if (!list.length) {
       box.innerHTML = '<div style="text-align:center;padding:18px 10px;font-size:12px;color:#64748b;font-weight:700;">未有好友。輸入上方好友玩家碼即可加入並即時查看上線狀態！</div>';
@@ -6344,6 +6483,7 @@
         '</div>' +
         '<div class="mj-fr-btns">' +
           ((cloudRtdb && online && pres && pres.roomCode && pres.roomCode !== curRoomForTip) ? ('<button type="button" class="mj-fr-btn inv" style="background:#0ea5e9;color:#fff;border-color:#0369a1;" data-fr-join="' + escapeHtml(pres.roomCode) + '" data-fr-target="' + escapeHtml(code) + '">申請加入</button>') : '') +
+          '<button type="button" class="mj-fr-btn inv" style="background:#fde68a;color:#451a03;border-color:#b45309;" data-fr-rival="' + escapeHtml(code) + '" data-fr-rname="' + escapeHtml(nmLabel) + '">⚔️ 戰績</button>' +
           '<button type="button" class="mj-fr-btn inv" style="background:#fef3c7;color:#78350f;border-color:#d97706;" data-fr-note="' + escapeHtml(code) + '">備注</button>' +
           '<button type="button" class="mj-fr-btn inv" data-fr-inv="' + escapeHtml(code) + '"' + (cloudRtdb ? '' : ' disabled') + '>邀請</button>' +
           '<button type="button" class="mj-fr-btn rm" data-fr-rm="' + escapeHtml(code) + '">刪除</button>' +
@@ -6353,6 +6493,13 @@
 
     box.querySelectorAll('canvas[data-fr-ava]').forEach(cv => {
       renderRealCatCanvas(cv.getAttribute('data-fr-ava') || 'k_fluffy', {}, cv, 'happy');
+    });
+    box.querySelectorAll('button[data-fr-rival]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = String(btn.getAttribute('data-fr-rival') || '').toUpperCase();
+        const rname = String(btn.getAttribute('data-fr-rname') || code);
+        if (code && typeof window.mjOpenRivalModal === 'function') window.mjOpenRivalModal(code, rname);
+      });
     });
     box.querySelectorAll('button[data-fr-note]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -6666,6 +6813,154 @@
       document.getElementById('btnMjChatSend')?.click();
     }
   });
+  let _mjHlDataUrl = '';
+  let _mjHlBlob = null;
+  function mjOpenHighlightCard(seatIdx) {
+    const info = window._mjHlMap && window._mjHlMap[seatIdx];
+    if (!info) { showToast('搵唔到高光資料'); return; }
+    const cv = document.createElement('canvas');
+    cv.width = 960; cv.height = 540;
+    const ctx = cv.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 0, 540);
+    bg.addColorStop(0, '#0b3a2b');
+    bg.addColorStop(1, '#051f16');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 960, 540);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(20, 20, 920, 500);
+    ctx.strokeStyle = 'rgba(250,204,21,0.38)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, 36, 888, 468);
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 28px "PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏆 貓咪麻將・120+ 番高光戰報 🏆', 480, 92);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 42px "PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText(info.wind + '位・' + info.name + '　' + info.modeDesc, 480, 165);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = '900 108px "Courier New",monospace';
+    ctx.fillText(String(info.fan) + ' 番', 480, 285);
+
+    const tags = (info.detail || []).map(d => (d && d.name ? (d.name + ' +' + (d.fan || 0)) : '')).filter(Boolean);
+    ctx.fillStyle = '#d1fae5';
+    ctx.font = 'bold 24px "PingFang TC","Microsoft JhengHei",sans-serif';
+    const line1 = tags.slice(0, 4).join('  ｜  ');
+    const line2 = tags.slice(4, 8).join('  ｜  ');
+    if (line1) ctx.fillText(line1, 480, 358);
+    if (line2) ctx.fillText(line2, 480, 398);
+
+    ctx.fillStyle = 'rgba(253,230,138,0.85)';
+    ctx.font = 'bold 20px "PingFang TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText(info.roundTxt + '　｜　' + info.dateStr, 480, 468);
+
+    _mjHlDataUrl = cv.toDataURL('image/png');
+    cv.toBlob(b => { _mjHlBlob = b; }, 'image/png');
+    const img = document.getElementById('mjHlImg');
+    if (img) img.src = _mjHlDataUrl;
+    const m = document.getElementById('mjHighlightModal');
+    if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
+  }
+  function mjCloseHighlightCard() {
+    const m = document.getElementById('mjHighlightModal');
+    if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+  }
+  document.getElementById('btnMjHlClose')?.addEventListener('click', mjCloseHighlightCard);
+  document.getElementById('mjHighlightModal')?.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.id === 'mjHighlightModal') mjCloseHighlightCard();
+  });
+  document.getElementById('btnMjHlDownload')?.addEventListener('click', () => {
+    if (!_mjHlDataUrl) return;
+    const a = document.createElement('a');
+    a.href = _mjHlDataUrl;
+    a.download = 'cat-mahjong-highlight-' + Date.now() + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast('📥 已下載高光戰報卡');
+  });
+  document.getElementById('btnMjHlShare')?.addEventListener('click', async () => {
+    if (_mjHlBlob && navigator.canShare) {
+      try {
+        const file = new File([_mjHlBlob], 'cat-mahjong-highlight.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: '貓咪麻將 120+ 番高光戰報', files: [file] });
+          return;
+        }
+      } catch (_) {}
+    }
+    document.getElementById('btnMjHlDownload')?.click();
+  });
+  document.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('button[data-mj-hl]') : null;
+    if (!b) return;
+    const ws = Number(b.getAttribute('data-mj-hl'));
+    if (Number.isInteger(ws)) mjOpenHighlightCard(ws);
+  });
+  function mjOpenRivalModal(code, rname) {
+    const store = mjLoadStatsStore();
+    const rv = (store.rivals && store.rivals[code]) || { games: 0, myWins: 0, theirWins: 0, myDealIn: 0, theirDealIn: 0, bestFan: 0, myLaiCount: 0, theirLaiCount: 0 };
+    const title = document.getElementById('mjRivalTitle');
+    const body = document.getElementById('mjRivalBody');
+    if (title) title.textContent = '⚔️ 宿敵：' + (rname || code);
+    const games = Number(rv.games) || 0;
+    const myEat = Number(rv.theirDealIn) || 0;
+    const theirEat = Number(rv.myDealIn) || 0;
+    const myWins = Number(rv.myWins) || 0;
+    const theirWins = Number(rv.theirWins) || 0;
+    const bestFan = Number(rv.bestFan) || 0;
+    const myLai = Number(rv.myLaiCount) || 0;
+    const theirLai = Number(rv.theirLaiCount) || 0;
+    let leaderTxt = '暫時打成平手';
+    if (myEat > theirEat) leaderTxt = '你食佢較多（+' + (myEat - theirEat) + ' 次）';
+    else if (theirEat > myEat) leaderTxt = '佢食你較多（+' + (theirEat - myEat) + ' 次）';
+    if (body) {
+      body.innerHTML = games === 0
+        ? '<div style="text-align:center;padding:18px 8px;font-size:12.5px;color:#64748b;font-weight:700;">仲未有同呢位好友嘅 <b>4 位真人</b>對戰紀錄。<br>一齊打返場就自動統計！</div>'
+        : '<div class="mj-stats-grid">' +
+            '<div class="mj-stat-card"><div class="mj-stat-val">' + games + '</div><div class="mj-stat-lbl">交手局數</div></div>' +
+            '<div class="mj-stat-card"><div class="mj-stat-val">' + myEat + ' / ' + theirEat + '</div><div class="mj-stat-lbl">你食佢／佢食你</div></div>' +
+            '<div class="mj-stat-card"><div class="mj-stat-val">' + bestFan + '</div><div class="mj-stat-lbl">最高贏幾多番</div></div>' +
+            '<div class="mj-stat-card"><div class="mj-stat-val">' + myLai + ' / ' + theirLai + '</div><div class="mj-stat-lbl">你拉佢／佢拉你（次）</div></div>' +
+          '</div>' +
+          '<div style="text-align:center;margin-top:8px;padding:7px 10px;border-radius:8px;background:#fef3c7;border:1.5px solid #d97706;color:#78350f;font-size:12px;font-weight:900;">👑 邊個食對方最多：' + leaderTxt + '</div>' +
+          '<div style="font-size:10px;color:#64748b;text-align:center;margin-top:6px;">僅計算 4 位真人牌局（含你贏 ' + myWins + ' 局／佢贏 ' + theirWins + ' 局，本機統計）</div>';
+    }
+    const m = document.getElementById('mjRivalModal');
+    if (m) {
+      const gameEl = document.getElementById('mjGame');
+      const stageEl = gameEl ? gameEl.querySelector('.mj-stage') : null;
+      if (gameEl && gameEl.classList.contains('open') && stageEl && m.parentElement !== stageEl) {
+        m.__mjOrigParent = m.parentElement;
+        stageEl.appendChild(m);
+        m.style.position = 'absolute';
+        m.style.zIndex = '88';
+      }
+      m.classList.add('open');
+      m.setAttribute('aria-hidden', 'false');
+    }
+  }
+  function mjCloseRivalModal() {
+    const m = document.getElementById('mjRivalModal');
+    if (m) {
+      m.classList.remove('open');
+      m.setAttribute('aria-hidden', 'true');
+      if (m.__mjOrigParent && m.parentElement !== m.__mjOrigParent) {
+        m.__mjOrigParent.appendChild(m);
+        m.style.position = '';
+        m.style.zIndex = '540';
+      }
+    }
+  }
+  document.getElementById('btnMjRivalClose')?.addEventListener('click', mjCloseRivalModal);
+  document.getElementById('btnMjRivalDone')?.addEventListener('click', mjCloseRivalModal);
+  document.getElementById('mjRivalModal')?.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.id === 'mjRivalModal') mjCloseRivalModal();
+  });
+  window.mjOpenRivalModal = mjOpenRivalModal;
+  window.mjOpenHighlightCard = mjOpenHighlightCard;
   window.mjOpenChatModal = mjOpenChatModal;
   window.mjEnsureChatListener = mjEnsureChatListener;
   window.mjDetachChatListener = mjDetachChatListener;
@@ -9638,7 +9933,6 @@ const FAN_TABLE = [
   { id:'bigFourJoy', name:'大四喜', fan:80, cat:'大牌' },
   { id:'mixedTerminal', name:'混帶幺', fan:30, cat:'大牌' },
   { id:'allTerminal', name:'全帶幺', fan:60, cat:'大牌' },
-  { id:'pureOld', name:'清老頭', fan:300, cat:'大牌' },
   { id:'mixedWithX', name:'混帶X', fan:30, cat:'大牌' },
   { id:'allWithX', name:'全帶X', fan:80, cat:'大牌' },
   { id:'sixteenNoMatch', name:'十六不搭', fan:50, cat:'大牌' },
@@ -10349,7 +10643,6 @@ function evaluateLuckyGulu(counts, hand) {
   } else {
     if (isPureOneColor(suits, winds, dragons)) { totalFan += 100; detail.push({...FAN_MAP['pureOneColor']}); }
     else if (isMixedOneColor(suits, winds, dragons)) { totalFan += 40; detail.push({...FAN_MAP['mixedOneColor']}); }
-    if (isPureOld(suits, winds, dragons)) { totalFan += 300; detail.push({...FAN_MAP['pureOld']}); }
     if (isNoTerminal(suits, winds, dragons)) { totalFan += 5; detail.push({...FAN_MAP['noTerminal']}); }
     if (isMissingOne(suits, winds, dragons)) { totalFan += 5; detail.push({...FAN_MAP['missingOne']}); }
   }
@@ -11414,12 +11707,6 @@ function isNoTerminal(suits, winds, dragons) {
   for (const s of ['wan','tong','so']) for (const t of suits[s]) if (t.num === 1 || t.num === 9) return false;
   return true;
 }
-function isPureOld(suits, winds, dragons) {
-  if (winds.length>0 || dragons.length>0) return false;
-  let hasTile = false;
-  for (const s of ['wan','tong','so']) for (const t of suits[s]) { hasTile = true; if (t.num !== 1 && t.num !== 9) return false; }
-  return hasTile;
-}
 
 function evaluateDecomposition(decomp, hand) {
   const { melds, pair } = decomp;
@@ -11562,7 +11849,6 @@ function evaluateDecomposition(decomp, hand) {
   } else {
     if (isPureOneColor(suits, winds, dragons)) matchedIds.push('pureOneColor');
     if (isMixedOneColor(suits, winds, dragons)) matchedIds.push('mixedOneColor');
-    if (isPureOld(suits, winds, dragons)) matchedIds.push('pureOld');
     if (isNoTerminal(suits, winds, dragons)) matchedIds.push('noTerminal');
     if (isMissingOne(suits, winds, dragons)) matchedIds.push('missingOne');
   }
@@ -12346,8 +12632,6 @@ function mjBotAnalyzeRoutes(hand, melds) {
   // 全大（50 番）／全細（50 番）
   if (openHonorCnt === 0 && bigCnt >= 11) addRoute('allBig', '全大', 20 + (bigCnt - 10) * 10);
   if (openHonorCnt === 0 && smallCnt >= 11) addRoute('allSmall', '全細', 20 + (smallCnt - 10) * 10);
-  // 清老頭（300 番）
-  if (openHonorCnt === 0 && pureOldCnt >= 8 && !openHasSeq) addRoute('pureOld', '清老頭', 30 + (pureOldCnt - 7) * 16, { noChow: true });
   // 混帶幺／全帶幺（30~60 番）
   if (termCnt >= 11 && totalEff >= 13) addRoute('terminal', honorCnt > 0 ? '混帶幺' : '全帶幺', 18 + (termCnt - 10) * 6);
   // 斷幺九（5 番）
@@ -12398,9 +12682,6 @@ function mjBotRouteTileScore(id, hand, route, vis) {
   }
   if (rid === 'wordOne') {
     return t.type === 'honor' ? (c >= 3 ? 75 : c === 2 ? 55 : 35) : -35;
-  }
-  if (rid === 'pureOld') {
-    return isTerm ? (c >= 3 ? 75 : c === 2 ? 55 : 35) : -35;
   }
 
   let sc = 0;
@@ -13921,6 +14202,8 @@ function mjIsTileChowBanned(game, seat, tileId) {
 function mjFinishDrawGame(room, game) {
   // 流局是連莊：莊家不變、連莊 +1；尾局流局亦不結清拉數，會繼續連莊
   room.dealerStreak = (Number(room.dealerStreak) || 0) + 1;
+  room.lastRoundWinners = [];
+  room.lastRoundLoser = -1;
   game.nextReady = [false, false, false, false];
   game.result = { type: 'draw', winners: [], tile: null, selfDraw: false, loser: null, rob: false, round: game.round };
   game.phase = 'ended';
@@ -14078,6 +14361,12 @@ function mjFinishWin(room, game, opt) {
   } else {
     room.dealerStreak = 0;
   }
+  room.lastRoundWinners = winners.slice();
+  room.lastRoundLoser = opt.selfDraw ? -1 : bySeat;
+  room.lastRoundSelfDraw = opt.selfDraw ? winners.slice() : [];
+  room.lastRoundMaxFan = (game.result && Array.isArray(game.result.winners))
+    ? Math.max(0, ...game.result.winners.map(w => Number(w.fan) || 0))
+    : 0;
   game.laiEvents = laiEvents;
   // 若已打滿指定局數且並非連莊，完場自動結清所有暫記拉數
   const _maxR = Number(room.maxRounds) || 0;
@@ -14533,7 +14822,6 @@ function mjBotVisibleCounts(game) {
 // 路線保守預期番數（用於 EV = 勝率 × 番數 × 風險調整 × 場況權重）
 function mjBotEstRouteFan(route) {
   const map = {
-    pureOld: 220,
     orphan: 110,
     wordOne: 105,
     pureFlush: 95,
@@ -16372,7 +16660,7 @@ function mjDrawAvatars() {
   const list = root.querySelectorAll('canvas[data-ava]');
   for (let i = 0; i < list.length; i++) {
     const cv = list[i];
-    try { renderRealCatCanvas(cv.getAttribute('data-ava') || 'k_fluffy', {}, cv, 'happy'); } catch (e) { /* ignore */ }
+    try { renderRealCatCanvas(cv.getAttribute('data-ava') || 'k_fluffy', {}, cv, cv.getAttribute('data-mood') || 'happy'); } catch (e) { /* ignore */ }
   }
 }
 
@@ -16632,10 +16920,86 @@ function mjOpenFinalRankModal(room, game) {
     '</div>';
   }).join('');
   body.innerHTML = html;
+  if (typeof mjUpdateRematchUI === 'function') mjUpdateRematchUI(room);
   if (typeof mjDrawAvatars === 'function') mjDrawAvatars();
   modal.classList.add('show');
   modal.setAttribute('aria-hidden', 'false');
 }
+
+let _mjRematchMode = 'shuffle';
+function mjUpdateRematchUI(room) {
+  const r = room || (typeof mjRoom !== 'undefined' ? mjRoom : null);
+  const stEl = document.getElementById('mjRematchStatus');
+  const bSh = document.getElementById('btnMjRematchShuffle');
+  const bKp = document.getElementById('btnMjRematchKeep');
+  const bVote = document.getElementById('btnMjRematchVote');
+  if (!r || !stEl) return;
+  const mode = r.rematchMode || _mjRematchMode || 'shuffle';
+  _mjRematchMode = mode;
+  if (bSh) { bSh.style.background = mode === 'shuffle' ? '#facc15' : ''; bSh.style.color = mode === 'shuffle' ? '#451a03' : ''; }
+  if (bKp) { bKp.style.background = mode === 'keep' ? '#facc15' : ''; bKp.style.color = mode === 'keep' ? '#451a03' : ''; }
+  const humans = [0, 1, 2, 3].filter(s => { const p = r.seats && r.seats[s]; return p && p.code && !p.isBot; });
+  const votes = (r.rematchVotes && typeof r.rematchVotes === 'object') ? r.rematchVotes : {};
+  const votedCnt = humans.filter(s => !!votes[s]).length;
+  stEl.textContent = '再戰投票：' + votedCnt + ' / ' + Math.max(1, humans.length) + '（' + (mode === 'shuffle' ? '隨機換位' : '保留座位') + '）';
+  if (bVote && typeof mjMySeat === 'number' && mjMySeat >= 0) {
+    bVote.textContent = votes[mjMySeat] ? '✅ 已投再戰（等待其他玩家…）' : '🔁 再戰一局';
+  }
+}
+
+function mjSetRematchMode(mode) {
+  _mjRematchMode = (mode === 'keep') ? 'keep' : 'shuffle';
+  mjTx((r) => {
+    r.rematchMode = _mjRematchMode;
+    return true;
+  }).then(() => mjUpdateRematchUI(mjRoom));
+}
+
+function mjVoteRematch() {
+  const my = mjMySeat;
+  let started = false;
+  mjTx((r, g) => {
+    if (!r.rematchVotes || typeof r.rematchVotes !== 'object') r.rematchVotes = {};
+    r.rematchVotes[my] = true;
+    r.rematchMode = r.rematchMode || _mjRematchMode || 'shuffle';
+    const humans = [0, 1, 2, 3].filter(s => { const p = r.seats && r.seats[s]; return p && p.code && !p.isBot; });
+    const allAgreed = humans.length === 0 || humans.every(s => !!r.rematchVotes[s]);
+    if (allAgreed) {
+      if (r.rematchMode === 'shuffle' && Array.isArray(r.seats) && r.seats.length === 4) {
+        for (let i = r.seats.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = r.seats[i]; r.seats[i] = r.seats[j]; r.seats[j] = tmp;
+        }
+      }
+      r.scores = [0, 0, 0, 0];
+      r.round = 1;
+      r.dealer = 0;
+      r.dealerStreak = 0;
+      r.lastRoundWinners = [];
+      r.lastRoundLoser = -1;
+      r.lastRoundSelfDraw = [];
+      r.lastRoundMaxFan = 0;
+      r.laiState = { active: false, winner: -1, loser: -1, pulls: 0, kicked: false, pool: 0 };
+      r.rematchVotes = {};
+      r.status = 'playing';
+      const ng = mjNewGame(r, 1, 0);
+      r.gameJson = JSON.stringify(ng);
+      started = true;
+    }
+    return true;
+  }).then(() => {
+    if (started) {
+      const m = document.getElementById('mjFinalRankModal');
+      if (m) { m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); }
+      mjToast(_mjRematchMode === 'shuffle' ? '🔀 已隨機換位，再開新一局！' : '🔁 已保留座位，再開新一局！');
+    } else {
+      mjUpdateRematchUI(mjRoom);
+    }
+  });
+}
+document.getElementById('btnMjRematchShuffle')?.addEventListener('click', () => mjSetRematchMode('shuffle'));
+document.getElementById('btnMjRematchKeep')?.addEventListener('click', () => mjSetRematchMode('keep'));
+document.getElementById('btnMjRematchVote')?.addEventListener('click', mjVoteRematch);
 
 function mjGetAudioCtx() {
   try {
@@ -17379,10 +17743,36 @@ function mjPlateHTML(room, game, seat, opts) {
   let tags = '';
   if (isDealer) tags += '<span class="mj-tag dealer">' + (dStreak > 0 ? ('莊·連' + dStreak) : '莊') + '</span>';
   if (isAnyDing) tags += '<span class="mj-tag ding">' + (isTianDing ? '天叮' : (isDeiDing ? '地叮' : '叮')) + '</span>';
+  if (game && Number(game.round) >= 2 && room.status !== 'lobby' && game.phase !== 'ended') {
+    const _lrw = Array.isArray(room.lastRoundWinners) ? room.lastRoundWinners : [];
+    if (_lrw.indexOf(seat) >= 0) tags += '<span class="mj-tag mood-win">✨氣勢</span>';
+    else if (Number(room.lastRoundLoser) === seat) tags += '<span class="mj-tag mood-sweat">💧回氣</span>';
+  }
   const scoreHtml = room.scores ? `<span class="mj-score ${sc < 0 ? 'neg' : ''}">${mjScoreText(sc)}</span>` : '';
   const dingBadge = isAnyDing ? '<span class="mj-ding-badge' + (isHotDing ? ' hot' : '') + '">' + dingTxt + '</span>' : '';
+  let _catMood = 'happy';
+  if (filled && room.status !== 'lobby') {
+    const _endRes = (game && game.phase === 'ended' && game.result && game.result.type === 'win') ? game.result : null;
+    if (_endRes) {
+      const _wObj = Array.isArray(_endRes.winners) ? _endRes.winners.find(w => Number(w.seat) === seat) : null;
+      const _maxF = Array.isArray(_endRes.winners) ? Math.max(0, ..._endRes.winners.map(w => Number(w.fan) || 0)) : 0;
+      if (_wObj && _wObj.selfDraw) _catMood = 'selfdraw';
+      else if (!_endRes.selfDraw && Number(_endRes.loser) === seat && _maxF >= 100) _catMood = 'shock';
+      else if (sc <= -400) _catMood = 'cry';
+    } else if (isAnyDing) {
+      _catMood = 'ding';
+    } else if (sc <= -400) {
+      _catMood = 'cry';
+    } else if (game && Number(game.round) >= 2 && Number(room.lastRoundLoser) === seat && Number(room.lastRoundMaxFan || 0) >= 100) {
+      _catMood = 'shock';
+    } else if (game && Number(game.round) >= 2 && Array.isArray(room.lastRoundSelfDraw) && room.lastRoundSelfDraw.indexOf(seat) >= 0) {
+      _catMood = 'selfdraw';
+    } else if (isDealer && dStreak >= 1) {
+      _catMood = 'streak';
+    }
+  }
   const ava = filled
-    ? `<span class="mj-ava"><canvas width="72" height="72" data-ava="${escapeHtml(formId)}"></canvas><span class="mj-wind${isDealer ? ' dealer' : ''}">${wins[seat] || '東'}</span></span>`
+    ? `<span class="mj-ava"><canvas width="72" height="72" data-ava="${escapeHtml(formId)}" data-mood="${_catMood}"></canvas><span class="mj-wind${isDealer ? ' dealer' : ''}">${wins[seat] || '東'}</span></span>`
     : '<span class="mj-ava" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:.8em;">?</span>';
   return '<div class="mj-plate' + (active ? ' active' : '') + (isDealer ? ' is-dealer' : '') + (isAnyDing ? ' is-ding' : '') + (isHotDing ? ' is-hot-ding' : '') + '">' + dingBadge + ava +
     '<span class="mj-plate-body"><span class="mj-name">' + escapeHtml(nm) + '</span>' + (tags ? '<span class="mj-tags">' + tags + '</span>' : '') + '</span>' +
@@ -18086,9 +18476,24 @@ function mjResultHTML(room, game) {
           '</span>'
         : '';
       body += '<div class="mj-rs-winner">';
+      const _wFanNum = Number(w.fan) || 0;
+      if (_wFanNum >= 120) {
+        if (!window._mjHlMap) window._mjHlMap = {};
+        window._mjHlMap[ws] = {
+          name: mjSeatName(room, ws),
+          wind: wins[ws] || '東',
+          fan: _wFanNum,
+          modeDesc: w.selfDraw ? '自摸' : (r.rob ? '搶槓' : ('食 ' + mjSeatName(room, r.loser) + ' 出銃')),
+          detail: Array.isArray(w.detail) ? w.detail.slice(0, 10) : [],
+          roundTxt: mjCircleText(game ? game.round : (room.round || 1), room.maxRounds),
+          dateStr: new Date().toISOString().slice(0, 10)
+        };
+      }
       body += '<div class="mj-rs-win-top">' +
-        '<div class="mj-rs-who"><span class="nm">🏆 ' + wins[ws] + '・' + nm + '</span><span class="desc">' + modeDesc + winTilePill + '</span></div>' +
-        '<div class="mj-rs-bigfan"><b>' + (Number(w.fan) || 0) + '</b><small>番</small></div>' +
+        '<div class="mj-rs-who"><span class="nm">🏆 ' + wins[ws] + '・' + nm + '</span><span class="desc">' + modeDesc + winTilePill + '</span>' +
+          (_wFanNum >= 120 ? ('<div><button type="button" class="mj-hl-btn" data-mj-hl="' + ws + '">🏆 生成高光戰報卡</button></div>') : '') +
+        '</div>' +
+        '<div class="mj-rs-bigfan"><b>' + _wFanNum + '</b><small>番</small></div>' +
       '</div>';
 
       if (r.flowerHu && r.alsoHandWin) {
