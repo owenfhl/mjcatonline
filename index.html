@@ -3334,6 +3334,15 @@
     60%{transform:translate(3px,2px);}
     75%{transform:translate(-1px,1px);}
   }
+  #mjGame.portrait .mj-stage.mj-ding-shake{animation:mjStageShakeP .42s cubic-bezier(.36,.07,.19,.97) both;}
+  @keyframes mjStageShakeP{
+    0%,100%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(0,0);}
+    15%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(-4px,2px);}
+    30%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(4px,-2px);}
+    45%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(-3px,-2px);}
+    60%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(3px,2px);}
+    75%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(-1px,1px);}
+  }
   .mj-stage.mj-ding-shake::after{
     content:'';position:absolute;inset:0;pointer-events:none;z-index:15;
     box-shadow:inset 0 0 0 4px rgba(253,224,71,.78),inset 0 0 46px rgba(56,189,248,.55);
@@ -3377,6 +3386,17 @@
     58%{transform:translate(-4px,2px);}
     70%{transform:translate(3px,-2px);}
     84%{transform:translate(-2px,1px);}
+  }
+  #mjGame.portrait .mj-stage.mj-hot-shake{animation:mjHotQuakeP .62s cubic-bezier(.36,.07,.19,.97) both;}
+  @keyframes mjHotQuakeP{
+    0%,100%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(0,0);}
+    10%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(-7px,4px);}
+    22%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(7px,-4px);}
+    34%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(-6px,-3px);}
+    46%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(6px,3px);}
+    58%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(-4px,2px);}
+    70%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(3px,-2px);}
+    84%{transform:rotate(90deg) translateY(calc(-1 * var(--sh))) translate(-2px,1px);}
   }
   .mj-stage.mj-hot-shake::after{
     content:'';position:absolute;inset:0;pointer-events:none;z-index:15;
