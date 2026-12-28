@@ -3749,8 +3749,37 @@
     border:2px solid #451a03;box-shadow:0 2px 0 #451a03;
   }
   /* 第二局開始嘅精簡貓咪情緒標籤 */
-  .mj-tag.mood-win{background:linear-gradient(180deg,#fef08a,#f59e0b);color:#451a03;border-color:#92400e;animation:mjMoodPop .55s ease-out;}
-  .mj-tag.mood-sweat{background:linear-gradient(180deg,#bae6fd,#38bdf8);color:#0c4a6e;border-color:#0369a1;animation:mjMoodPop .55s ease-out;}
+  /* 16-bit 像素風格氣勢／回氣徽章（無 emoji・微動畫・斷 3 即消失） */
+  .mj-mood-badge{
+    position:absolute;bottom:-10px;right:5px;z-index:6;
+    display:inline-flex;align-items:center;gap:3px;
+    padding:2px 5px 2px 4px;border-radius:2px;
+    font-size:.58em;font-weight:900;line-height:1;letter-spacing:1px;
+    white-space:nowrap;pointer-events:none;image-rendering:pixelated;
+    box-shadow:0 2px 0 #1a0f08, inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .mj-mood-badge svg{width:10px;height:10px;flex-shrink:0;display:block;image-rendering:pixelated;}
+  .mj-mood-badge.win{
+    background:linear-gradient(180deg,#fde047 0%,#f59e0b 65%,#d97706 100%);
+    color:#2b1102;border:2px solid #4a1d06;
+    text-shadow:0 1px 0 rgba(255,255,255,.45);
+    animation:mjMoodPop .4s ease-out, mjPixelGlowWin 1.6s ease-in-out infinite;
+  }
+  .mj-mood-badge.sweat{
+    background:linear-gradient(180deg,#bae6fd 0%,#38bdf8 65%,#0284c7 100%);
+    color:#062c44;border:2px solid #082f49;
+    text-shadow:0 1px 0 rgba(255,255,255,.4);
+    animation:mjMoodPop .4s ease-out, mjPixelPulseSweat 2.1s ease-in-out infinite;
+  }
+  .mj-seat-top .mj-mood-badge{bottom:auto;top:-10px;right:5px;}
+  @keyframes mjPixelGlowWin{
+    0%,100%{box-shadow:0 2px 0 #1a0f08, inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 rgba(253,224,71,0);transform:translateY(0);}
+    50%{box-shadow:0 2px 0 #1a0f08, inset 0 1px 0 rgba(255,255,255,.85), 0 0 8px rgba(250,204,21,.75);transform:translateY(-1px);}
+  }
+  @keyframes mjPixelPulseSweat{
+    0%,100%{opacity:.95;transform:translateY(0);}
+    50%{opacity:1;transform:translateY(1px);}
+  }
   @keyframes mjMoodPop{0%{transform:scale(.6);opacity:.2;}70%{transform:scale(1.12);opacity:1;}100%{transform:scale(1);opacity:1;}}
   /* 好友畫面宿敵紀錄 */
   .mj-fr-rival{font-size:10.5px;color:#92400e;font-weight:800;margin-top:2px;line-height:1.25;}
@@ -14364,6 +14393,20 @@ function mjFinishWin(room, game, opt) {
   room.lastRoundWinners = winners.slice();
   room.lastRoundLoser = opt.selfDraw ? -1 : bySeat;
   room.lastRoundSelfDraw = opt.selfDraw ? winners.slice() : [];
+  if (!Array.isArray(room.winStreak) || room.winStreak.length !== 4) room.winStreak = [0, 0, 0, 0];
+  if (!Array.isArray(room.dealInStreak) || room.dealInStreak.length !== 4) room.dealInStreak = [0, 0, 0, 0];
+  for (let _s = 0; _s < 4; _s++) {
+    if (winners.indexOf(_s) >= 0) {
+      room.winStreak[_s] = (Number(room.winStreak[_s]) || 0) + 1;
+      room.dealInStreak[_s] = 0;
+    } else {
+      room.winStreak[_s] = 0;
+      if (!opt.selfDraw) {
+        if (bySeat === _s) room.dealInStreak[_s] = (Number(room.dealInStreak[_s]) || 0) + 1;
+        else room.dealInStreak[_s] = 0;
+      }
+    }
+  }
   room.lastRoundMaxFan = (game.result && Array.isArray(game.result.winners))
     ? Math.max(0, ...game.result.winners.map(w => Number(w.fan) || 0))
     : 0;
@@ -16979,6 +17022,8 @@ function mjVoteRematch() {
       r.lastRoundLoser = -1;
       r.lastRoundSelfDraw = [];
       r.lastRoundMaxFan = 0;
+      r.winStreak = [0, 0, 0, 0];
+      r.dealInStreak = [0, 0, 0, 0];
       r.laiState = { active: false, winner: -1, loser: -1, pulls: 0, kicked: false, pool: 0 };
       r.rematchVotes = {};
       r.status = 'playing';
@@ -17743,10 +17788,29 @@ function mjPlateHTML(room, game, seat, opts) {
   let tags = '';
   if (isDealer) tags += '<span class="mj-tag dealer">' + (dStreak > 0 ? ('莊·連' + dStreak) : '莊') + '</span>';
   if (isAnyDing) tags += '<span class="mj-tag ding">' + (isTianDing ? '天叮' : (isDeiDing ? '地叮' : '叮')) + '</span>';
-  if (game && Number(game.round) >= 2 && room.status !== 'lobby' && game.phase !== 'ended') {
-    const _lrw = Array.isArray(room.lastRoundWinners) ? room.lastRoundWinners : [];
-    if (_lrw.indexOf(seat) >= 0) tags += '<span class="mj-tag mood-win">✨氣勢</span>';
-    else if (Number(room.lastRoundLoser) === seat) tags += '<span class="mj-tag mood-sweat">💧回氣</span>';
+  let moodBadgeHtml = '';
+  if (filled && room.status !== 'lobby' && game && game.phase !== 'ended') {
+    const _ws = (Array.isArray(room.winStreak) && Number(room.winStreak[seat])) || 0;
+    const _ds = (Array.isArray(room.dealInStreak) && Number(room.dealInStreak[seat])) || 0;
+    if (_ws >= 3) {
+      moodBadgeHtml = '<span class="mj-mood-badge win"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' +
+        '<rect x="3" y="0" width="2" height="1" fill="#fef08a"/>' +
+        '<rect x="2" y="1" width="4" height="2" fill="#f97316"/>' +
+        '<rect x="1" y="3" width="6" height="3" fill="#dc2626"/>' +
+        '<rect x="2" y="6" width="4" height="1" fill="#7f1d1d"/>' +
+        '<rect x="3" y="3" width="2" height="3" fill="#fde047"/>' +
+        '<rect x="3" y="4" width="2" height="2" fill="#fffbeb"/>' +
+        '</svg>氣勢</span>';
+    } else if (_ds >= 3) {
+      moodBadgeHtml = '<span class="mj-mood-badge sweat"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' +
+        '<rect x="3" y="0" width="2" height="2" fill="#0369a1"/>' +
+        '<rect x="2" y="2" width="4" height="1" fill="#0284c7"/>' +
+        '<rect x="1" y="3" width="6" height="3" fill="#38bdf8"/>' +
+        '<rect x="2" y="6" width="4" height="1" fill="#0369a1"/>' +
+        '<rect x="2" y="3" width="2" height="2" fill="#e0f2fe"/>' +
+        '<rect x="3" y="2" width="1" height="1" fill="#ffffff"/>' +
+        '</svg>回氣</span>';
+    }
   }
   const scoreHtml = room.scores ? `<span class="mj-score ${sc < 0 ? 'neg' : ''}">${mjScoreText(sc)}</span>` : '';
   const dingBadge = isAnyDing ? '<span class="mj-ding-badge' + (isHotDing ? ' hot' : '') + '">' + dingTxt + '</span>' : '';
@@ -17774,7 +17838,7 @@ function mjPlateHTML(room, game, seat, opts) {
   const ava = filled
     ? `<span class="mj-ava"><canvas width="72" height="72" data-ava="${escapeHtml(formId)}" data-mood="${_catMood}"></canvas><span class="mj-wind${isDealer ? ' dealer' : ''}">${wins[seat] || '東'}</span></span>`
     : '<span class="mj-ava" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:.8em;">?</span>';
-  return '<div class="mj-plate' + (active ? ' active' : '') + (isDealer ? ' is-dealer' : '') + (isAnyDing ? ' is-ding' : '') + (isHotDing ? ' is-hot-ding' : '') + '">' + dingBadge + ava +
+  return '<div class="mj-plate' + (active ? ' active' : '') + (isDealer ? ' is-dealer' : '') + (isAnyDing ? ' is-ding' : '') + (isHotDing ? ' is-hot-ding' : '') + '">' + dingBadge + moodBadgeHtml + ava +
     '<span class="mj-plate-body"><span class="mj-name">' + escapeHtml(nm) + '</span>' + (tags ? '<span class="mj-tags">' + tags + '</span>' : '') + '</span>' +
     scoreHtml + '</div>';
 }
