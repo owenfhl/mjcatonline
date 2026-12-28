@@ -4312,6 +4312,7 @@
       <span id="cloudStatusBar">🟡 準備連線至 Firebase…</span>
       <button type="button" class="mj-btn-mini" id="btnMjReconnect">重連</button>
     </div>
+    <div id="mjHomeGoogleBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(15,23,42,0.55);border:1.5px solid rgba(253,224,71,0.45);border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;font-weight:800;color:#fef3c7;"></div>
 
     <div class="mj-entry-profile">
       <div class="mj-entry-ava-box" id="btnMjCycleAvatar" title="撳一下換貓貓頭像">
@@ -4362,6 +4363,23 @@
   </div>
 
 
+</div>
+
+<!-- 新玩家登入選擇畫面（Google / 遊客） -->
+<div class="mj-modal-bg" id="mjLoginModal" aria-hidden="true" style="z-index:620;background:rgba(3,18,12,0.92);backdrop-filter:blur(4px);">
+  <div class="mj-modal-box" style="max-width:360px;text-align:center;background:linear-gradient(180deg,#0f3b2a 0%,#082419 100%);border:2.5px solid #d4a44d;color:#fef3c7;">
+    <div style="font-size:20px;font-weight:900;letter-spacing:1px;margin:4px 0 6px;color:#fde047;">🀄 歡迎嚟到貓咪麻將</div>
+    <div style="font-size:12px;line-height:1.55;color:#e2e8f0;font-weight:700;margin-bottom:14px;">
+      請選擇登入方式開始遊玩：<br>
+      <span style="color:#86efac;">Google 登入</span>會自動攞返原本嘅好友碼、清單同備注；<br>
+      <span style="color:#cbd5e1;">遊客登入</span>會為你派發一個新嘅玩家碼。
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" id="btnMjLoginGoogle" style="width:100%;padding:12px 14px;border-radius:10px;border:2px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.3);">🔐 Google 登入（保留好友碼／清單）</button>
+      <button type="button" id="btnMjLoginGuest" style="width:100%;padding:11px 14px;border-radius:10px;border:2px solid #d4a44d;background:linear-gradient(180deg,#1e6f4f,#134e37);color:#fef3c7;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.3);">👤 遊客登入（獲派新玩家碼）</button>
+    </div>
+    <div style="font-size:10.5px;color:#94a3b8;margin-top:11px;font-weight:700;">遊客之後亦可以隨時喺主頁綁定 Google 帳號</div>
+  </div>
 </div>
 
 <!-- 內頁確認彈窗（取代瀏覽器原生 confirm） -->
@@ -4577,6 +4595,7 @@
     <div style="font-size:11px;font-weight:800;color:#78350f;margin-bottom:7px;" id="mjFriendsConnTip">
       你嘅玩家碼：<b id="mjFriendsMyCode">------</b>（分享畀好友加你）
     </div>
+    <div id="mjGoogleAuthBox" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:8px;padding:6px 8px;margin-bottom:8px;font-size:11px;font-weight:800;color:#334155;"></div>
     <div class="mj-fr-add">
       <input type="text" id="mjFriendCodeInput" maxlength="8" placeholder="輸入好友玩家碼（如 MJ8K6P）">
       <button type="button" class="mj-fr-btn inv" id="btnMjAddFriend">➕ 加好友</button>
@@ -4760,11 +4779,24 @@
     ? savedProfile.avatarAdProgress
     : {};
 
+  const MJ_AUTH_MODE_KEY = 'nekopocket_mj_auth_mode_v1';
+  const _rawAuthMode = (function(){ try { return localStorage.getItem(MJ_AUTH_MODE_KEY) || ''; } catch(_) { return ''; } })();
+  const _hasLegacyProfile = !!(savedProfile && savedProfile.friendCode);
+  let mjAuthMode = (_rawAuthMode === 'google' || _rawAuthMode === 'guest') ? _rawAuthMode : (_hasLegacyProfile ? 'guest' : '');
+  function mjGetAuthMode() { return mjAuthMode; }
+  function mjSetAuthMode(mode) {
+    mjAuthMode = (mode === 'google' || mode === 'guest') ? mode : '';
+    try {
+      if (mjAuthMode) localStorage.setItem(MJ_AUTH_MODE_KEY, mjAuthMode);
+      else localStorage.removeItem(MJ_AUTH_MODE_KEY);
+    } catch (_) {}
+  }
+
   const state = {
     playerName: initialRandomName,
     catName: (savedProfile.catName && String(savedProfile.catName).trim()) || initialRandomName,
     currentFormId: initUnlocked.includes(savedProfile.currentFormId) ? savedProfile.currentFormId : 'k_fluffy',
-    friendCode: savedProfile.friendCode || genPlayerCode(),
+    friendCode: savedProfile.friendCode ? String(savedProfile.friendCode).toUpperCase() : '',
     unlockedAvatars: initUnlocked,
     avatarAdProgress: Object.assign({}, savedAdProg)
   };
@@ -4778,10 +4810,11 @@
       unlockedAvatars: state.unlockedAvatars,
       avatarAdProgress: state.avatarAdProgress
     });
+    if (typeof mjScheduleCloudProfileSync === 'function') mjScheduleCloudProfileSync();
   }
 
-  // 首次進入立即儲存隨機暱稱，確保重新整理後唔會亂轉
-  if (!savedName) persistProfile();
+  // 只在已選擇登入方式後才儲存初始資料，避免新玩家未選 Google/遊客就預先派發玩家碼
+  if (!savedName && mjAuthMode) persistProfile();
 
   function isAvatarUnlocked(id) {
     return true;
@@ -4789,7 +4822,7 @@
   }
 
   function ensureMyFriendCode() {
-    if (!state.friendCode) {
+    if (!state.friendCode && mjAuthMode) {
       state.friendCode = genPlayerCode();
       persistProfile();
     }
@@ -5112,15 +5145,16 @@
     }
   }
 
-  async function initCloudConnection(forceReconnect = false) {
+  async function initCloudConnection(forceReconnect = false, opts = {}) {
     const cfg = DEFAULT_FIREBASE_CONFIG;
+    const allowAnon = (opts && opts.allowAnon !== undefined) ? !!opts.allowAnon : !!mjAuthMode;
     const myCode = ensureMyFriendCode();
     const codeEl = document.getElementById('cloudMyCode');
-    if (codeEl) codeEl.textContent = myCode;
+    if (codeEl) codeEl.textContent = myCode || '------';
     if (cloudRtdb && cloudUser && !forceReconnect) return true;
     if (cloudConnecting) return false;
     cloudConnecting = true;
-    setCloudStatus('🟡 連線至 Firebase RTDB 中…', 'warn');
+    setCloudStatus(allowAnon ? '🟡 連線至 Firebase RTDB 中…' : '🟡 等待選擇登入方式…', 'warn');
     try {
       await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js');
       await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js');
@@ -5138,12 +5172,42 @@
       cloudRtdb = (cfg && cfg.databaseURL && typeof window.firebase.database === 'function')
         ? window.firebase.database()
         : null;
-      const cred = cloudAuth.currentUser ? { user: cloudAuth.currentUser } : await cloudAuth.signInAnonymously();
-      cloudUser = cred.user;
-      if (cloudRtdb && cloudUser) {
-        setCloudStatus(`🟢 已連線雲端（玩家碼：${myCode}）`, 'ok');
+      let redirectUser = null;
+      try {
+        const redir = await cloudAuth.getRedirectResult();
+        if (redir && redir.user) redirectUser = redir.user;
+      } catch (_) {}
+      let user = redirectUser || cloudAuth.currentUser || null;
+      if (redirectUser && !redirectUser.isAnonymous) {
+        mjSetAuthMode('google');
+        if (typeof mjCloseLoginModal === 'function') mjCloseLoginModal();
+      }
+      if (!user && allowAnon) {
+        const anonCred = await cloudAuth.signInAnonymously();
+        user = anonCred.user;
+      }
+      if (!user) {
         cloudConnecting = false;
-        try { mjSyncMyPresence(); mjStartInviteListener(); } catch (_) {}
+        setCloudStatus('🟡 請先選擇 Google 或遊客登入', 'warn');
+        try { mjRenderGoogleAuthBox(); } catch (_) {}
+        return false;
+      }
+      cloudUser = user;
+      if (cloudRtdb && cloudUser) {
+        const isGoogle = (typeof mjIsGoogleSignedIn === 'function') && mjIsGoogleSignedIn();
+        if (isGoogle) {
+          mjSetAuthMode('google');
+          if (typeof mjCloseLoginModal === 'function') mjCloseLoginModal();
+          if (typeof mjPullAndMergeGoogleProfile === 'function') {
+            try { await mjPullAndMergeGoogleProfile(!!redirectUser); } catch (_) {}
+          }
+        }
+        const curCode = ensureMyFriendCode();
+        setCloudStatus(isGoogle
+          ? `🟢 Google 已同步（玩家碼：${curCode}）`
+          : `🟢 已連線雲端（玩家碼：${curCode}）`, 'ok');
+        cloudConnecting = false;
+        try { mjRenderGoogleAuthBox(); mjSyncMyPresence(); mjStartInviteListener(); } catch (_) {}
         return true;
       }
       setCloudStatus('⚪ 離線單機模式（可照樣即刻開檯）', 'warn');
@@ -5159,11 +5223,13 @@
   // ---- 入口大廳互動綁定 ----
   function refreshEntryProfile() {
     const codeEl = document.getElementById('cloudMyCode');
-    if (codeEl) codeEl.textContent = ensureMyFriendCode();
+    const c = ensureMyFriendCode();
+    if (codeEl) codeEl.textContent = c || '------';
     const nameInp = document.getElementById('mjPlayerNameInput');
     if (nameInp && document.activeElement !== nameInp) nameInp.value = getMyPlayerName();
     const avaCv = document.getElementById('mjEntryAvatar');
     if (avaCv) renderRealCatCanvas(state.currentFormId, {}, avaCv, 'happy');
+    if (typeof mjRenderGoogleAuthBox === 'function') mjRenderGoogleAuthBox();
   }
 
   // ---- 廣告盈利設定與控制器（封面底部／結算底部／每 16 局插頁） ----
@@ -5642,9 +5708,271 @@
     const raw = loadJSON(MJ_FRIENDS_KEY, { list: [] });
     return Array.isArray(raw.list) ? raw.list : [];
   }
+  let _mjSuppressCloudSync = false;
+  let _mjCloudSyncTimer = null;
+
   function mjSaveFriends(list) {
     saveJSON(MJ_FRIENDS_KEY, { list: Array.isArray(list) ? list : [] });
+    if (!_mjSuppressCloudSync) mjScheduleCloudProfileSync();
   }
+
+  function mjIsGoogleSignedIn() {
+    return !!(cloudUser && !cloudUser.isAnonymous);
+  }
+  function mjGoogleLabel() {
+    if (!mjIsGoogleSignedIn()) return '';
+    return String(cloudUser.email || cloudUser.displayName || 'Google 帳號');
+  }
+  function mjScheduleCloudProfileSync() {
+    if (_mjSuppressCloudSync || !cloudRtdb || !mjIsGoogleSignedIn()) return;
+    if (_mjCloudSyncTimer) clearTimeout(_mjCloudSyncTimer);
+    _mjCloudSyncTimer = setTimeout(() => {
+      _mjCloudSyncTimer = null;
+      mjPushCloudProfile().catch(() => {});
+    }, 450);
+  }
+  async function mjPushCloudProfile() {
+    if (!cloudRtdb || !mjIsGoogleSignedIn()) return false;
+    const payload = {
+      friendCode: ensureMyFriendCode(),
+      playerName: getMyPlayerName(),
+      catName: String(state.catName || getMyPlayerName()),
+      currentFormId: String(state.currentFormId || 'k_fluffy'),
+      friends: mjLoadFriends().map(f => ({
+        code: String(f.code || '').toUpperCase(),
+        name: String(f.name || f.code || ''),
+        note: f.note ? String(f.note).trim().slice(0, 16) : '',
+        formId: String(f.formId || 'k_fluffy')
+      })).filter(f => f.code),
+      updatedAt: Date.now()
+    };
+    await cloudRtdb.ref('mjUsers/' + cloudUser.uid).set(payload);
+    return true;
+  }
+  function mjMergeFriendLists(cloudList, localList) {
+    const map = new Map();
+    let addedFromLocal = false;
+    (Array.isArray(cloudList) ? cloudList : []).forEach(f => {
+      const code = String(f && f.code || '').toUpperCase();
+      if (!code) return;
+      map.set(code, {
+        code,
+        name: String(f.name || code),
+        note: f.note ? String(f.note).trim().slice(0, 16) : '',
+        formId: String(f.formId || 'k_fluffy')
+      });
+    });
+    (Array.isArray(localList) ? localList : []).forEach(f => {
+      const code = String(f && f.code || '').toUpperCase();
+      if (!code) return;
+      if (!map.has(code)) {
+        map.set(code, {
+          code,
+          name: String(f.name || code),
+          note: f.note ? String(f.note).trim().slice(0, 16) : '',
+          formId: String(f.formId || 'k_fluffy')
+        });
+        addedFromLocal = true;
+      } else {
+        const cur = map.get(code);
+        const lNote = f.note ? String(f.note).trim().slice(0, 16) : '';
+        if (!cur.note && lNote) {
+          cur.note = lNote;
+          addedFromLocal = true;
+        }
+      }
+    });
+    return { merged: Array.from(map.values()), addedFromLocal };
+  }
+  async function mjPullAndMergeGoogleProfile(showMsg) {
+    if (!cloudRtdb || !mjIsGoogleSignedIn()) return false;
+    const snap = await cloudRtdb.ref('mjUsers/' + cloudUser.uid).once('value');
+    const data = snap.val();
+    const localFriends = mjLoadFriends();
+    if (!data || typeof data !== 'object') {
+      await mjPushCloudProfile();
+      if (showMsg) showToast('✅ 已綁定 Google 並上傳好友碼同清單！');
+      return true;
+    }
+    _mjSuppressCloudSync = true;
+    try {
+      if (data.friendCode && /^[A-Z0-9]{4,10}$/i.test(String(data.friendCode))) {
+        state.friendCode = String(data.friendCode).toUpperCase();
+      }
+      if (data.playerName && String(data.playerName).trim()) {
+        state.playerName = String(data.playerName).trim().slice(0, 10);
+      }
+      if (data.catName && String(data.catName).trim()) {
+        state.catName = String(data.catName).trim().slice(0, 10);
+      }
+      if (data.currentFormId && String(data.currentFormId).trim()) {
+        state.currentFormId = String(data.currentFormId).trim();
+      }
+      const { merged, addedFromLocal } = mjMergeFriendLists(data.friends, localFriends);
+      saveJSON(MJ_FRIENDS_KEY, { list: merged });
+      saveJSON(PROFILE_KEY, {
+        playerName: state.playerName,
+        catName: state.catName,
+        currentFormId: state.currentFormId,
+        friendCode: state.friendCode,
+        unlockedAvatars: state.unlockedAvatars,
+        avatarAdProgress: state.avatarAdProgress
+      });
+      if (addedFromLocal) await mjPushCloudProfile();
+    } finally {
+      _mjSuppressCloudSync = false;
+    }
+    try {
+      refreshEntryProfile();
+      mjSyncMyPresence();
+      mjStartInviteListener();
+      mjAttachPresenceListeners();
+      mjRenderFriendsList();
+      mjRenderGoogleAuthBox();
+      setCloudStatus(`🟢 Google 已同步（玩家碼：${ensureMyFriendCode()}）`, 'ok');
+    } catch (_) {}
+    if (showMsg) showToast('✅ 已還原 Google 帳號嘅好友碼同好友清單！');
+    return true;
+  }
+  function mjOpenLoginModal() {
+    const m = document.getElementById('mjLoginModal');
+    if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
+  }
+  function mjCloseLoginModal() {
+    const m = document.getElementById('mjLoginModal');
+    if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+  }
+  async function mjHandleGuestLogin() {
+    mjSetAuthMode('guest');
+    if (!state.friendCode) state.friendCode = genPlayerCode();
+    persistProfile();
+    mjCloseLoginModal();
+    refreshEntryProfile();
+    const ok = await initCloudConnection(false, { allowAnon: true });
+    if (ok) showToast('👤 已以遊客身份登入（玩家碼：' + ensureMyFriendCode() + '）');
+    else showToast('已進入遊客離線模式（玩家碼：' + ensureMyFriendCode() + '）');
+  }
+  async function mjHandleGoogleSignIn() {
+    try {
+      // 準備 Firebase Auth/RTDB SDK（唔預先做匿名登入）
+      await initCloudConnection(false, { allowAnon: false });
+      if (!cloudAuth || !window.firebase || !window.firebase.auth) {
+        showToast('未能連線 Firebase，請稍後再試');
+        return;
+      }
+      const provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      let res = null;
+      try {
+        if (cloudAuth.currentUser && cloudAuth.currentUser.isAnonymous) {
+          res = await cloudAuth.currentUser.linkWithPopup(provider);
+        } else {
+          res = await cloudAuth.signInWithPopup(provider);
+        }
+      } catch (err) {
+        const code = err && err.code;
+        if (code === 'auth/credential-already-in-use' && err.credential) {
+          res = await cloudAuth.signInWithCredential(err.credential);
+        } else if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          showToast('正在跳轉去 Google 登入…');
+          if (cloudAuth.currentUser && cloudAuth.currentUser.isAnonymous) {
+            await cloudAuth.currentUser.linkWithRedirect(provider);
+          } else {
+            await cloudAuth.signInWithRedirect(provider);
+          }
+          return;
+        } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          return;
+        } else if (code === 'auth/operation-not-allowed') {
+          showToast('請先喺 Firebase Console 開啟 Google 登入');
+          return;
+        } else {
+          throw err;
+        }
+      }
+      if (res && res.user) {
+        cloudUser = res.user;
+        mjSetAuthMode('google');
+        mjCloseLoginModal();
+        await mjPullAndMergeGoogleProfile(true);
+        mjRenderGoogleAuthBox();
+      }
+    } catch (e) {
+      const msg = (e && e.code === 'auth/unauthorized-domain')
+        ? '此網域未加入 Firebase 授權網域'
+        : ((e && e.code === 'PERMISSION_DENIED') || (e && /permission/i.test(String(e.message || '')))
+          ? '請先喺 Firebase RTDB Rules 加入 mjUsers 權限'
+          : 'Google 登入失敗，請稍後再試');
+      showToast(msg);
+    }
+  }
+  async function mjHandleGoogleSignOut() {
+    try {
+      if (!cloudAuth) return;
+      await cloudAuth.signOut();
+      const anon = await cloudAuth.signInAnonymously();
+      cloudUser = anon.user;
+      setCloudStatus(`🟢 已連線雲端（玩家碼：${ensureMyFriendCode()}）`, 'ok');
+      mjRenderGoogleAuthBox();
+      mjSyncMyPresence();
+      mjStartInviteListener();
+      showToast('已登出 Google（本機好友清單仍保留）');
+    } catch (_) {
+      showToast('登出失敗，請稍後再試');
+    }
+  }
+  function mjRenderGoogleAuthBox() {
+    const isG = mjIsGoogleSignedIn();
+    const label = mjGoogleLabel();
+    const modalBox = document.getElementById('mjGoogleAuthBox');
+    if (modalBox) {
+      if (isG) {
+        modalBox.innerHTML =
+          '<span style="color:#047857;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%;">🟢 ' + escapeHtml(label) + '</span>' +
+          '<span style="display:flex;gap:4px;">' +
+            '<button type="button" class="mj-fr-btn inv" id="btnMjGoogleSync" style="padding:3px 7px;font-size:10px;background:#0ea5e9;color:#fff;border-color:#0369a1;">同步</button>' +
+            '<button type="button" class="mj-fr-btn rm" id="btnMjGoogleSignOut" style="padding:3px 7px;font-size:10px;">登出</button>' +
+          '</span>';
+        document.getElementById('btnMjGoogleSync')?.addEventListener('click', () => {
+          mjPullAndMergeGoogleProfile(true).catch(() => showToast('同步失敗，請檢查 Firebase Rules'));
+        });
+        document.getElementById('btnMjGoogleSignOut')?.addEventListener('click', mjHandleGoogleSignOut);
+      } else {
+        modalBox.innerHTML =
+          '<span style="color:#475569;">☁️ 雲端備份好友碼／清單</span>' +
+          '<button type="button" class="mj-fr-btn inv" id="btnMjGoogleSignIn" style="padding:4px 9px;font-size:10.5px;background:#fff;color:#0f172a;border:1.5px solid #64748b;">🔐 Google 登入</button>';
+        document.getElementById('btnMjGoogleSignIn')?.addEventListener('click', mjHandleGoogleSignIn);
+      }
+    }
+    const homeBar = document.getElementById('mjHomeGoogleBar');
+    if (homeBar) {
+      if (isG) {
+        homeBar.innerHTML =
+          '<span style="color:#86efac;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%;">🟢 Google：' + escapeHtml(label) + '</span>' +
+          '<span style="display:flex;gap:5px;">' +
+            '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSync" style="padding:4px 8px;background:rgba(14,165,233,0.28);border-color:#38bdf8;">同步</button>' +
+            '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSignOut" style="padding:4px 8px;background:rgba(239,68,68,0.25);border-color:#f87171;">登出</button>' +
+          '</span>';
+        document.getElementById('btnMjHomeGoogleSync')?.addEventListener('click', () => {
+          mjPullAndMergeGoogleProfile(true).catch(() => showToast('同步失敗，請檢查 Firebase Rules'));
+        });
+        document.getElementById('btnMjHomeGoogleSignOut')?.addEventListener('click', mjHandleGoogleSignOut);
+      } else {
+        homeBar.innerHTML =
+          '<span style="color:#e2e8f0;">' + (mjAuthMode === 'guest' ? '👤 遊客模式（未雲端備份）' : '☁️ 未登入帳號') + '</span>' +
+          '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSignIn" style="padding:5px 10px;background:#fff;color:#0f172a;border-color:#cbd5e1;font-weight:900;">🔐 Google 登入</button>';
+        document.getElementById('btnMjHomeGoogleSignIn')?.addEventListener('click', mjHandleGoogleSignIn);
+      }
+    }
+  }
+  document.getElementById('btnMjLoginGoogle')?.addEventListener('click', mjHandleGoogleSignIn);
+  document.getElementById('btnMjLoginGuest')?.addEventListener('click', mjHandleGuestLogin);
+  window.mjOpenLoginModal = mjOpenLoginModal;
+  window.mjCloseLoginModal = mjCloseLoginModal;
+  window.mjHandleGuestLogin = mjHandleGuestLogin;
+  window.mjHandleGoogleSignIn = mjHandleGoogleSignIn;
+  window.mjHandleGoogleSignOut = mjHandleGoogleSignOut;
+  window.mjSyncGoogleProfileNow = mjPullAndMergeGoogleProfile;
   function mjGetFriendNote(code) {
     const up = String(code || '').toUpperCase();
     if (!up) return '';
@@ -5950,6 +6278,7 @@
 
   function mjOpenFriendsModal() {
     mjAttachPresenceListeners();
+    mjRenderGoogleAuthBox();
     mjRenderFriendsList();
     const m = document.getElementById('mjFriendsModal');
     if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
@@ -8801,8 +9130,15 @@
   });
 
   refreshEntryProfile();
-  // 開機靜默嘗試連線 RTDB（失敗亦不影響單機開檯）
-  setTimeout(() => { initCloudConnection(false); }, 600);
+  if (!mjAuthMode) {
+    // 全新玩家：先顯示 Google / 遊客 登入畫面，唔會第一時間派發 Firebase 玩家碼
+    mjOpenLoginModal();
+    setCloudStatus('🟡 請先選擇 Google 或遊客登入', 'warn');
+    setTimeout(() => { initCloudConnection(false, { allowAnon: false }); }, 400);
+  } else {
+    // 已有紀錄玩家：照常靜默連線 RTDB
+    setTimeout(() => { initCloudConnection(false, { allowAnon: true }); }, 600);
+  }
 
   // ---- 麻將核心模組（完整保留所有鎖定規則） ----
 
