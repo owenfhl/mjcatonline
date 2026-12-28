@@ -15737,7 +15737,7 @@ function mjTrimPayloadForBandwidth(doc) {
       g.log = g.log.slice(-3);
       changed = true;
     }
-    if (g.phase && g.phase !== 'swaproll' && g.phase !== 'swap' && g.swap) {
+    if (g.phase && String(g.phase).indexOf('swap') !== 0 && g.swap) {
       delete g.swap;
       changed = true;
     }
