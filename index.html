@@ -687,40 +687,60 @@
   }
   .mj-fr-row {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px;
     border-radius: 12px;
-    background: #fff;
-    border: 1.5px solid #d4a44d;
+    background: linear-gradient(180deg, #fffdf7, #fef9ee);
+    border: 2px solid #d4a44d;
+    box-shadow: 0 2px 0 rgba(79, 44, 20, 0.16);
+  }
+  .mj-fr-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
   }
   .mj-fr-ava {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     border-radius: 9px;
     image-rendering: pixelated;
-    border: 1.5px solid #8c6230;
-    flex: 0 0 38px;
+    border: 2px solid #8c6230;
+    flex: 0 0 42px;
   }
   .mj-fr-info {
     flex: 1;
     min-width: 0;
   }
   .mj-fr-name {
-    font-size: 12.5px;
+    font-size: 13.5px;
     font-weight: 900;
     color: #2b1d28;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  .mj-fr-code {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: #fef3c7;
+    border: 1px solid #d4a44d;
+    font-size: 10px;
+    font-weight: 800;
+    color: #78350f;
+    vertical-align: middle;
   }
   .mj-fr-status {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 800;
     color: #64748b;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
+    margin-top: 2px;
   }
   .mj-fr-dot {
     width: 8px;
@@ -728,6 +748,7 @@
     border-radius: 50%;
     display: inline-block;
     background: #94a3b8;
+    flex-shrink: 0;
   }
   .mj-fr-dot.on {
     background: #22c55e;
@@ -735,16 +756,28 @@
   }
   .mj-fr-btns {
     display: flex;
-    gap: 5px;
-    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(140, 98, 48, 0.28);
   }
   .mj-fr-btn {
+    flex: 1 1 0;
+    min-width: 58px;
     border: 1.5px solid #4f2c14;
     border-radius: 8px;
-    padding: 5px 8px;
-    font-size: 11px;
+    padding: 6px 6px;
+    font-size: 11.5px;
     font-weight: 900;
     cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    box-shadow: 0 1px 0 rgba(79, 44, 20, 0.35);
+  }
+  .mj-fr-btn:active {
+    transform: translateY(1px);
+    box-shadow: none;
   }
   .mj-fr-btn.inv {
     background: linear-gradient(180deg, #fde047, #f59e0b);
@@ -3749,36 +3782,48 @@
     border:2px solid #451a03;box-shadow:0 2px 0 #451a03;
   }
   /* 第二局開始嘅精簡貓咪情緒標籤 */
-  /* 16-bit 像素風格氣勢／回氣徽章（無 emoji・微動畫・斷 3 即消失） */
-  .mj-mood-badge{
-    position:absolute;bottom:-10px;right:5px;z-index:6;
-    display:inline-flex;align-items:center;gap:3px;
-    padding:2px 5px 2px 4px;border-radius:2px;
-    font-size:.58em;font-weight:900;line-height:1;letter-spacing:1px;
-    white-space:nowrap;pointer-events:none;image-rendering:pixelated;
-    box-shadow:0 2px 0 #1a0f08, inset 0 1px 0 rgba(255,255,255,.55);
+  /* 16-bit 頭像火燒（連食≥3熱血）／冰封（被連食≥3）特效（無徽章文字・斷 3 即消失） */
+  .mj-ava.is-onfire{
+    box-shadow:0 0 0 2px #f97316,0 0 10px 2px rgba(251,146,60,.9),0 0 18px rgba(239,68,68,.65);
+    animation:mjAvaFireGlow .65s steps(2,end) infinite;
+    overflow:visible;
   }
-  .mj-mood-badge svg{width:10px;height:10px;flex-shrink:0;display:block;image-rendering:pixelated;}
-  .mj-mood-badge.win{
-    background:linear-gradient(180deg,#fde047 0%,#f59e0b 65%,#d97706 100%);
-    color:#2b1102;border:2px solid #4a1d06;
-    text-shadow:0 1px 0 rgba(255,255,255,.45);
-    animation:mjMoodPop .4s ease-out, mjPixelGlowWin 1.6s ease-in-out infinite;
+  .mj-ava.is-onfire canvas{
+    filter:saturate(1.22) contrast(1.06) brightness(1.06);
   }
-  .mj-mood-badge.sweat{
-    background:linear-gradient(180deg,#bae6fd 0%,#38bdf8 65%,#0284c7 100%);
-    color:#062c44;border:2px solid #082f49;
-    text-shadow:0 1px 0 rgba(255,255,255,.4);
-    animation:mjMoodPop .4s ease-out, mjPixelPulseSweat 2.1s ease-in-out infinite;
+  .mj-ava-fx-fire{
+    position:absolute;inset:-6px -4px -2px -4px;width:calc(100% + 8px);height:calc(100% + 8px);
+    pointer-events:none;z-index:4;image-rendering:pixelated;
+    animation:mjAvaFlameFlicker .48s steps(2,end) infinite;
   }
-  .mj-seat-top .mj-mood-badge{bottom:auto;top:-10px;right:5px;}
-  @keyframes mjPixelGlowWin{
-    0%,100%{box-shadow:0 2px 0 #1a0f08, inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 rgba(253,224,71,0);transform:translateY(0);}
-    50%{box-shadow:0 2px 0 #1a0f08, inset 0 1px 0 rgba(255,255,255,.85), 0 0 8px rgba(250,204,21,.75);transform:translateY(-1px);}
+  @keyframes mjAvaFireGlow{
+    0%,100%{box-shadow:0 0 0 2px #f97316,0 0 9px 1px rgba(251,146,60,.88),0 -3px 12px rgba(239,68,68,.7);}
+    50%{box-shadow:0 0 0 2px #fde047,0 0 13px 3px rgba(249,115,22,.95),0 -5px 16px rgba(220,38,38,.85);}
   }
-  @keyframes mjPixelPulseSweat{
-    0%,100%{opacity:.95;transform:translateY(0);}
-    50%{opacity:1;transform:translateY(1px);}
+  @keyframes mjAvaFlameFlicker{
+    0%,100%{transform:translateY(0) scaleY(1);opacity:.95;}
+    50%{transform:translateY(-2px) scaleY(1.08);opacity:1;}
+  }
+  .mj-ava.is-frozen{
+    box-shadow:0 0 0 2px #7dd3fc,inset 0 0 10px rgba(186,230,253,.85),0 0 10px 2px rgba(56,189,248,.65);
+    animation:mjAvaIceGlow 2s ease-in-out infinite;
+    overflow:visible;
+  }
+  .mj-ava.is-frozen canvas{
+    filter:saturate(.45) brightness(1.12) hue-rotate(15deg);
+  }
+  .mj-ava-fx-ice{
+    position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);
+    pointer-events:none;z-index:4;image-rendering:pixelated;
+    animation:mjAvaIceShimmer 2.4s ease-in-out infinite;
+  }
+  @keyframes mjAvaIceGlow{
+    0%,100%{box-shadow:0 0 0 2px #7dd3fc,0 0 8px 1px rgba(56,189,248,.55);}
+    50%{box-shadow:0 0 0 2px #e0f2fe,0 0 13px 3px rgba(125,211,252,.85);}
+  }
+  @keyframes mjAvaIceShimmer{
+    0%,100%{opacity:.88;}
+    50%{opacity:1;}
   }
   @keyframes mjMoodPop{0%{transform:scale(.6);opacity:.2;}70%{transform:scale(1.12);opacity:1;}100%{transform:scale(1);opacity:1;}}
   /* 好友畫面宿敵紀錄 */
@@ -6505,10 +6550,12 @@
         ? '離線模式（未連雲端）'
         : (online ? (pres.roomCode ? ('在線・房號 ' + escapeHtml(pres.roomCode)) : '在線') : mjRelLastSeen(pres && pres.lastSeen));
       return '<div class="mj-fr-row">' +
-        '<canvas class="mj-fr-ava" width="48" height="48" data-fr-ava="' + escapeHtml(formId) + '"></canvas>' +
-        '<div class="mj-fr-info">' +
-          '<div class="mj-fr-name">' + escapeHtml(nmLabel) + ' <span style="font-size:10px;color:#78350f;">(' + escapeHtml(code) + ')</span></div>' +
-          '<div class="mj-fr-status"><span class="mj-fr-dot' + (online ? ' on' : '') + '"></span>' + statusTxt + '</div>' +
+        '<div class="mj-fr-top">' +
+          '<canvas class="mj-fr-ava" width="48" height="48" data-fr-ava="' + escapeHtml(formId) + '"></canvas>' +
+          '<div class="mj-fr-info">' +
+            '<div class="mj-fr-name">' + escapeHtml(nmLabel) + '<span class="mj-fr-code">' + escapeHtml(code) + '</span></div>' +
+            '<div class="mj-fr-status"><span class="mj-fr-dot' + (online ? ' on' : '') + '"></span>' + statusTxt + '</div>' +
+          '</div>' +
         '</div>' +
         '<div class="mj-fr-btns">' +
           ((cloudRtdb && online && pres && pres.roomCode && pres.roomCode !== curRoomForTip) ? ('<button type="button" class="mj-fr-btn inv" style="background:#0ea5e9;color:#fff;border-color:#0369a1;" data-fr-join="' + escapeHtml(pres.roomCode) + '" data-fr-target="' + escapeHtml(code) + '">申請加入</button>') : '') +
@@ -17788,28 +17835,47 @@ function mjPlateHTML(room, game, seat, opts) {
   let tags = '';
   if (isDealer) tags += '<span class="mj-tag dealer">' + (dStreak > 0 ? ('莊·連' + dStreak) : '莊') + '</span>';
   if (isAnyDing) tags += '<span class="mj-tag ding">' + (isTianDing ? '天叮' : (isDeiDing ? '地叮' : '叮')) + '</span>';
-  let moodBadgeHtml = '';
+  let avaFxCls = '';
+  let avaFxSvg = '';
   if (filled && room.status !== 'lobby' && game && game.phase !== 'ended') {
     const _ws = (Array.isArray(room.winStreak) && Number(room.winStreak[seat])) || 0;
     const _ds = (Array.isArray(room.dealInStreak) && Number(room.dealInStreak[seat])) || 0;
     if (_ws >= 3) {
-      moodBadgeHtml = '<span class="mj-mood-badge win"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' +
-        '<rect x="3" y="0" width="2" height="1" fill="#fef08a"/>' +
-        '<rect x="2" y="1" width="4" height="2" fill="#f97316"/>' +
-        '<rect x="1" y="3" width="6" height="3" fill="#dc2626"/>' +
-        '<rect x="2" y="6" width="4" height="1" fill="#7f1d1d"/>' +
-        '<rect x="3" y="3" width="2" height="3" fill="#fde047"/>' +
-        '<rect x="3" y="4" width="2" height="2" fill="#fffbeb"/>' +
-        '</svg>氣勢</span>';
+      avaFxCls = ' is-onfire';
+      avaFxSvg = '<svg class="mj-ava-fx-fire" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+        '<rect x="2" y="1" width="1" height="2" fill="#fde047"/>' +
+        '<rect x="1" y="2" width="2" height="3" fill="#f97316"/>' +
+        '<rect x="0" y="5" width="2" height="6" fill="#ef4444"/>' +
+        '<rect x="1" y="4" width="1" height="4" fill="#fb923c"/>' +
+        '<rect x="6" y="0" width="2" height="2" fill="#fef08a"/>' +
+        '<rect x="7" y="1" width="2" height="2" fill="#f97316"/>' +
+        '<rect x="12" y="0" width="2" height="2" fill="#fde047"/>' +
+        '<rect x="13" y="2" width="2" height="3" fill="#f97316"/>' +
+        '<rect x="14" y="5" width="2" height="6" fill="#ef4444"/>' +
+        '<rect x="14" y="4" width="1" height="4" fill="#fb923c"/>' +
+        '<rect x="1" y="12" width="2" height="2" fill="#f97316"/>' +
+        '<rect x="13" y="12" width="2" height="2" fill="#f97316"/>' +
+        '</svg>';
     } else if (_ds >= 3) {
-      moodBadgeHtml = '<span class="mj-mood-badge sweat"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">' +
-        '<rect x="3" y="0" width="2" height="2" fill="#0369a1"/>' +
-        '<rect x="2" y="2" width="4" height="1" fill="#0284c7"/>' +
-        '<rect x="1" y="3" width="6" height="3" fill="#38bdf8"/>' +
-        '<rect x="2" y="6" width="4" height="1" fill="#0369a1"/>' +
-        '<rect x="2" y="3" width="2" height="2" fill="#e0f2fe"/>' +
-        '<rect x="3" y="2" width="1" height="1" fill="#ffffff"/>' +
-        '</svg>回氣</span>';
+      avaFxCls = ' is-frozen';
+      avaFxSvg = '<svg class="mj-ava-fx-ice" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+        '<rect x="0" y="0" width="16" height="16" fill="rgba(186,230,253,0.22)"/>' +
+        '<rect x="0" y="0" width="4" height="1" fill="#e0f2fe"/>' +
+        '<rect x="0" y="0" width="1" height="4" fill="#e0f2fe"/>' +
+        '<rect x="12" y="0" width="4" height="1" fill="#e0f2fe"/>' +
+        '<rect x="15" y="0" width="1" height="4" fill="#e0f2fe"/>' +
+        '<rect x="0" y="15" width="4" height="1" fill="#7dd3fc"/>' +
+        '<rect x="0" y="12" width="1" height="4" fill="#7dd3fc"/>' +
+        '<rect x="12" y="15" width="4" height="1" fill="#7dd3fc"/>' +
+        '<rect x="15" y="12" width="1" height="4" fill="#7dd3fc"/>' +
+        '<rect x="2" y="2" width="2" height="1" fill="#ffffff"/>' +
+        '<rect x="1" y="3" width="1" height="2" fill="#bae6fd"/>' +
+        '<rect x="12" y="2" width="1" height="1" fill="#ffffff"/>' +
+        '<rect x="4" y="1" width="1" height="2" fill="#bae6fd"/>' +
+        '<rect x="10" y="1" width="1" height="3" fill="#e0f2fe"/>' +
+        '<rect x="13" y="11" width="1" height="2" fill="#e0f2fe"/>' +
+        '<rect x="3" y="13" width="3" height="1" fill="#ffffff" fill-opacity="0.7"/>' +
+        '</svg>';
     }
   }
   const scoreHtml = room.scores ? `<span class="mj-score ${sc < 0 ? 'neg' : ''}">${mjScoreText(sc)}</span>` : '';
@@ -17836,9 +17902,9 @@ function mjPlateHTML(room, game, seat, opts) {
     }
   }
   const ava = filled
-    ? `<span class="mj-ava"><canvas width="72" height="72" data-ava="${escapeHtml(formId)}" data-mood="${_catMood}"></canvas><span class="mj-wind${isDealer ? ' dealer' : ''}">${wins[seat] || '東'}</span></span>`
+    ? `<span class="mj-ava${avaFxCls}"><canvas width="72" height="72" data-ava="${escapeHtml(formId)}" data-mood="${_catMood}"></canvas>${avaFxSvg}<span class="mj-wind${isDealer ? ' dealer' : ''}">${wins[seat] || '東'}</span></span>`
     : '<span class="mj-ava" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:.8em;">?</span>';
-  return '<div class="mj-plate' + (active ? ' active' : '') + (isDealer ? ' is-dealer' : '') + (isAnyDing ? ' is-ding' : '') + (isHotDing ? ' is-hot-ding' : '') + '">' + dingBadge + moodBadgeHtml + ava +
+  return '<div class="mj-plate' + (active ? ' active' : '') + (isDealer ? ' is-dealer' : '') + (isAnyDing ? ' is-ding' : '') + (isHotDing ? ' is-hot-ding' : '') + '">' + dingBadge + ava +
     '<span class="mj-plate-body"><span class="mj-name">' + escapeHtml(nm) + '</span>' + (tags ? '<span class="mj-tags">' + tags + '</span>' : '') + '</span>' +
     scoreHtml + '</div>';
 }
