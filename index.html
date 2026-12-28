@@ -4309,10 +4309,9 @@
     </div>
 
     <div class="mj-entry-status warn" id="mjEntryStatus">
-      <span id="cloudStatusBar">🟡 準備連線至 Firebase…</span>
-      <button type="button" class="mj-btn-mini" id="btnMjReconnect">重連</button>
+      <span id="cloudStatusBar" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;">🟡 準備連線至 Firebase…</span>
+      <span id="mjHomeGoogleBtns" style="display:flex;align-items:center;gap:5px;flex-shrink:0;"></span>
     </div>
-    <div id="mjHomeGoogleBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(15,23,42,0.55);border:1.5px solid rgba(253,224,71,0.45);border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;font-weight:800;color:#fef3c7;"></div>
 
     <div class="mj-entry-profile">
       <div class="mj-entry-ava-box" id="btnMjCycleAvatar" title="撳一下換貓貓頭像">
@@ -4322,7 +4321,7 @@
       <div class="mj-entry-pfields">
         <div class="mj-entry-name-row">
           <input type="text" class="mj-entry-input" id="mjPlayerNameInput" maxlength="10" placeholder="輸入玩家暱稱">
-          <button type="button" class="mj-btn-mini" id="btnMjSaveName" style="padding:7px 9px;white-space:nowrap;background:rgba(253,224,71,0.22);border-color:#fde047;">✏️ 改名</button>
+          <button type="button" class="mj-btn-mini" id="btnMjSaveName" style="padding:7px 9px;white-space:nowrap;background:rgba(253,224,71,0.22);border-color:#fde047;">✏️ 確定改名</button>
         </div>
         <div class="mj-entry-meta-row">
           <span>玩家碼</span>
@@ -5137,7 +5136,13 @@
   function setCloudStatus(text, tone) {
     const bar = document.getElementById('cloudStatusBar');
     const box = document.getElementById('mjEntryStatus');
-    if (bar) bar.textContent = text;
+    if (bar) {
+      if (typeof mjIsGoogleSignedIn === 'function' && mjIsGoogleSignedIn() && tone === 'ok') {
+        bar.textContent = '🟢 ' + mjGoogleLabel();
+      } else {
+        bar.textContent = text;
+      }
+    }
     if (box) {
       box.classList.remove('warn', 'err');
       if (tone === 'warn') box.classList.add('warn');
@@ -5944,23 +5949,23 @@
         document.getElementById('btnMjGoogleSignIn')?.addEventListener('click', mjHandleGoogleSignIn);
       }
     }
-    const homeBar = document.getElementById('mjHomeGoogleBar');
-    if (homeBar) {
+    const homeBtns = document.getElementById('mjHomeGoogleBtns');
+    if (homeBtns) {
       if (isG) {
-        homeBar.innerHTML =
-          '<span style="color:#86efac;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%;">🟢 Google：' + escapeHtml(label) + '</span>' +
-          '<span style="display:flex;gap:5px;">' +
-            '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSync" style="padding:4px 8px;background:rgba(14,165,233,0.28);border-color:#38bdf8;">同步</button>' +
-            '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSignOut" style="padding:4px 8px;background:rgba(239,68,68,0.25);border-color:#f87171;">登出</button>' +
-          '</span>';
+        const bar = document.getElementById('cloudStatusBar');
+        const box = document.getElementById('mjEntryStatus');
+        if (bar) bar.textContent = '🟢 ' + label;
+        if (box) box.classList.remove('warn', 'err');
+        homeBtns.innerHTML =
+          '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSync" style="padding:4px 8px;background:rgba(14,165,233,0.28);border-color:#38bdf8;">同步</button>' +
+          '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSignOut" style="padding:4px 8px;background:rgba(239,68,68,0.25);border-color:#f87171;">登出</button>';
         document.getElementById('btnMjHomeGoogleSync')?.addEventListener('click', () => {
           mjPullAndMergeGoogleProfile(true).catch(() => showToast('同步失敗，請檢查 Firebase Rules'));
         });
         document.getElementById('btnMjHomeGoogleSignOut')?.addEventListener('click', mjHandleGoogleSignOut);
       } else {
-        homeBar.innerHTML =
-          '<span style="color:#e2e8f0;">' + (mjAuthMode === 'guest' ? '👤 遊客模式（未雲端備份）' : '☁️ 未登入帳號') + '</span>' +
-          '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSignIn" style="padding:5px 10px;background:#fff;color:#0f172a;border-color:#cbd5e1;font-weight:900;">🔐 Google 登入</button>';
+        homeBtns.innerHTML =
+          '<button type="button" class="mj-btn-mini" id="btnMjHomeGoogleSignIn" style="padding:4px 9px;background:#fff;color:#0f172a;border-color:#cbd5e1;font-weight:900;">🔐 Google 登入</button>';
         document.getElementById('btnMjHomeGoogleSignIn')?.addEventListener('click', mjHandleGoogleSignIn);
       }
     }
