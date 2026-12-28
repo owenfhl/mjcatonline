@@ -6520,20 +6520,15 @@
   }
   function mjShowSeatBubble(seatIdx, payload) {
     if (!payload || typeof payload !== 'object') return;
-    const room = (typeof mjRoom !== 'undefined') ? mjRoom : null;
-    let rel = 0;
+    const mySeat = (typeof mjMySeat === 'number' && mjMySeat >= 0 && mjMySeat < 4)
+      ? mjMySeat
+      : mjMySeatIndexSafe();
+    const rel = ((Number(seatIdx) - mySeat) % 4 + 4) % 4;
     let seatElId = 'mjSeatBottom';
     let posCls = 'pos-bottom';
-    if (room && typeof mjMyView === 'function' && typeof mjSeatOfRel === 'function') {
-      const view = mjMyView(room);
-      const sTop = mjSeatOfRel(room, view, 2);
-      const sRight = mjSeatOfRel(room, view, 1);
-      const sLeft = mjSeatOfRel(room, view, 3);
-      if (seatIdx === sTop) { rel = 2; seatElId = 'mjSeatTop'; posCls = 'pos-top'; }
-      else if (seatIdx === sRight) { rel = 1; seatElId = 'mjSeatRight'; posCls = 'pos-right'; }
-      else if (seatIdx === sLeft) { rel = 3; seatElId = 'mjSeatLeft'; posCls = 'pos-left'; }
-      else { rel = 0; seatElId = 'mjSeatBottom'; posCls = 'pos-bottom'; }
-    }
+    if (rel === 2) { seatElId = 'mjSeatTop'; posCls = 'pos-top'; }
+    else if (rel === 1) { seatElId = 'mjSeatRight'; posCls = 'pos-right'; }
+    else if (rel === 3) { seatElId = 'mjSeatLeft'; posCls = 'pos-left'; }
     const host = document.getElementById(seatElId);
     if (!host) return;
     const oldB = host.querySelector('.mj-chat-bubble');
@@ -9668,12 +9663,16 @@ const MAX_ONLY_GROUPS = [
   ['pairPong', 'realSingle', 'fakeSingle'],
   ['realSingle', 'fullHelp'],
   ['closedHand', 'closedDing', 'closedSelfDraw', 'kanKanWu'],
+  ['closedDing', 'ding'],
+  ['closedSelfDraw', 'selfDraw'],
   ['selfDraw', 'kanKanWu'],
-  ['fourHidden', 'fiveHidden', 'kanKanWu'],
+  ['threeHidden', 'fourHidden', 'fiveHidden', 'kanKanWu'],
   ['flatWu', 'noWordBigFlat'],
   ['noWordFlower', 'noWordBigFlat'],
   ['noWord', 'noWordBigFlat'],
   ['noFlower', 'noWordBigFlat'],
+  ['noWord', 'noWordFlower'],
+  ['noFlower', 'noWordFlower'],
   ['openKong', 'closedKong', 'twoKong', 'threeKong', 'fourKong', 'fiveKong'],
   ['smallThreeDragon', 'bigThreeDragon'],
   ['smallFourJoy', 'bigFourJoy'],
@@ -9681,10 +9680,12 @@ const MAX_ONLY_GROUPS = [
   ['smallThreeWind', 'bigThreeWind', 'smallFourJoy', 'bigFourJoy'],
   ['mixedOneColor', 'pureOneColor'],
   ['missingOne', 'pureOneColor'],
+  ['missingOne', 'mixedOneColor'],
   ['threePairChain', 'fourPairChain', 'fivePairChain', 'sixPairChain', 'sevenPairChain'],
   ['pongPongWu', 'kanKanWu'],
   ['chickenWu', 'duckWu'],
-  ['halfHelp', 'fullHelp']
+  ['halfHelp', 'fullHelp'],
+  ['sisters', 'allSisters']
 ];
 
 window.__MJ_FAN_TABLE = FAN_TABLE;
@@ -9696,7 +9697,14 @@ function applyMaxOnlyRule(detail) {
     if (present.length > 1) {
       let max = -Infinity;
       present.forEach(d => { if (typeof d.fan === 'number' && d.fan > max) max = d.fan; });
-      present.forEach(d => { if (d.fan < max) removeSet.add(d); });
+      const maxItems = present.filter(d => d.fan === max);
+      let keep = maxItems[0];
+      if (maxItems.length > 1) {
+        // 同番 tie-break：按 group 內優先次序保留唯一一項
+        maxItems.sort((a, b) => group.indexOf(a.id) - group.indexOf(b.id));
+        keep = maxItems[0];
+      }
+      present.forEach(d => { if (d !== keep) removeSet.add(d); });
     }
   });
   if (removeSet.size === 0) return detail;
@@ -16350,8 +16358,10 @@ function mjSetHTML(el, html) {
   if (!el) return false;
   const out = String(html || '');
   if (el.__mjHTML === out) return false;
+  const savedBubbles = el.querySelectorAll ? Array.from(el.querySelectorAll(':scope > .mj-chat-bubble')) : [];
   el.__mjHTML = out;
   el.innerHTML = out;
+  savedBubbles.forEach(b => el.appendChild(b));
   return true;
 }
 
