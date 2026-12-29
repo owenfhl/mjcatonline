@@ -18997,7 +18997,31 @@ function mjBindEvents() {
     }
     if (act === 'pass') { mjActPass(); return; }
     if (act === 'start') { mjActStartGame(); return; }
-    if (act === 'next') { mjMaybeShowInterstitial(mjRoom, mjRoom && mjRoom.game, () => { mjActNextRound(); }); return; }
+    if (act === 'next') {
+      const goNext = () => { mjMaybeShowInterstitial(mjRoom, mjRoom && mjRoom.game, () => { mjActNextRound(); }); };
+      const curRoom = mjRoom;
+      const curGame = curRoom && curRoom.game;
+      const mySurr = [];
+      const curLedger = (curRoom && curRoom.laiLedger && typeof curRoom.laiLedger === 'object') ? curRoom.laiLedger : null;
+      if (curRoom && curGame && curGame.phase === 'ended' && curLedger) {
+        Object.keys(curLedger).forEach(k => {
+          const e = curLedger[k];
+          if (e && e.from === mjMySeat && e.count > 0 && e.count % 3 === 0) {
+            mySurr.push(mjSeatName(curRoom, e.to) + '（連拉 ' + e.count + ' 次・暫記 ' + e.total + ' 番）');
+          }
+        });
+      }
+      if (mySurr.length > 0 && typeof mjOpenConfirm === 'function') {
+        mjOpenConfirm(
+          '🏳️ 確定真係唔投降？',
+          '你目前可以向 ' + mySurr.join('、') + ' 投降結清。\n按「確定」即代表唔投降，直接準備下一鋪並繼續拉數！',
+          goNext
+        );
+        return;
+      }
+      goNext();
+      return;
+    }
     if (act === 'leave') { mjLeaveRoom(); return; }
     if (act === 'copy') { mjCopyText(mjRoomCode || (mjRoom && mjRoom.code) || '', '已複製房號'); return; }
     if (act === 'share') {
