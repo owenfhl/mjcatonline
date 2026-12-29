@@ -4601,6 +4601,9 @@
       <button type="button" class="mj-entry-btn ghost" id="btnMjEntrySettings">⚙️ 音效／震動</button>
       <button type="button" class="mj-entry-btn ghost" id="btnMjEntryInstall" style="grid-column:1 / -1;">📲 加至主畫面教學（全螢幕）</button>
     </div>
+    <div style="text-align:center;margin-top:8px;font-size:11px;line-height:1.45;color:rgba(254,243,199,0.78);font-weight:700;">
+      純娛樂・不涉及真錢交易 ｜ <button type="button" id="btnMjEntryLegal" style="background:none;border:none;padding:0;color:#fde047;font-size:11px;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit;">免責聲明與私隱政策</button>
+    </div>
   </div>
 
 
@@ -4619,7 +4622,8 @@
       <button type="button" id="btnMjLoginGoogle" style="width:100%;padding:12px 14px;border-radius:10px;border:2px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.3);">🔐 Google 登入（保留好友碼／清單）</button>
       <button type="button" id="btnMjLoginGuest" style="width:100%;padding:11px 14px;border-radius:10px;border:2px solid #d4a44d;background:linear-gradient(180deg,#1e6f4f,#134e37);color:#fef3c7;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.3);">👤 遊客登入（獲派新玩家碼）</button>
     </div>
-    <div style="font-size:10.5px;color:#94a3b8;margin-top:11px;font-weight:700;">遊客之後亦可以隨時喺主頁綁定 Google 帳號</div>
+    <div style="font-size:10.5px;color:#fde68a;margin-top:11px;font-weight:700;line-height:1.45;">⚠️ 遊客模式清快取或換機將遺失玩家碼與戰績，建議隨時喺主頁綁定 Google 帳號</div>
+    <div style="font-size:10.5px;color:#cbd5e1;margin-top:7px;font-weight:700;line-height:1.45;">純娛樂無真錢・繼續即代表同意 <button type="button" id="btnMjLoginLegal" style="background:none;border:none;padding:0;color:#fde047;font-size:10.5px;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit;">《免責聲明與私隱政策》</button></div>
   </div>
 </div>
 
@@ -4639,6 +4643,37 @@
 </div>
 
 <!-- 牌例簡介彈窗 -->
+<div class="mj-modal-bg" id="mjLegalModal" aria-hidden="true" style="z-index:660;">
+  <div class="mj-modal-box" style="max-width:440px;max-height:84vh;display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <div style="font-size:16px;font-weight:900;color:#3e1f11;">📜 免責聲明與私隱政策</div>
+      <button type="button" class="mj-modal-close" id="btnMjLegalClose" aria-label="關閉">✕</button>
+    </div>
+    <div style="overflow-y:auto;padding-right:4px;font-size:12.5px;line-height:1.65;color:#2e1a10;text-align:left;font-weight:600;">
+      <div style="margin-bottom:10px;">
+        <div style="font-weight:900;color:#7c2d12;margin-bottom:2px;">1. 純娛樂・非賭博聲明</div>
+        本遊戲「貓咪麻將」僅供朋友及玩家悠閒娛樂與牌技交流使用，<b>暫時不涉及任何收費或廣告</b>。所有番數、積分、拉踢、勝負紀錄及排行榜均屬虛擬數值，<b>不涉及任何真錢賭博、現金兌換、抽水或實物獎品</b>。請勿將本遊戲用作任何形式之現實賭博結算工具。
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-weight:900;color:#7c2d12;margin-bottom:2px;">2. 私隱與資料收集聲明</div>
+        為提供跨裝置存檔、聯機對戰及好友功能，本遊戲透過 <b>Google Firebase</b>（身份驗證及即時資料庫）收集並儲存最少必要資料，包括：匿名或 Google 帳號識別碼（UID）、自訂暱稱、玩家碼、好友清單與備注、頭像進度及對戰戰績。局內貼圖與短句僅作即時對戰顯示，並於重開局時清除。上述資料<b>絕不會出售或用於商業廣告</b>。遊客模式之匿名帳號僅綁定本機瀏覽器，<b>清除快取、使用無痕模式或更換裝置將無法找回原玩家碼、好友清單與戰績，建議綁定 Google 帳號</b>。如欲清除本機資料，可清除瀏覽器快取；如欲刪除雲端帳號資料，請聯絡開發者。
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-weight:900;color:#7c2d12;margin-bottom:2px;">3. 服務現狀與穩定性免責</div>
+        本遊戲目前免費並按「現狀」提供，開發者會持續修正規則及優化體驗。因維護更新、瀏覽器快取差異、網絡不穩或雲端免費配額限制所引致之暫時中斷、異常或戰績遺失，開發者概不承擔任何責任。
+      </div>
+      <div style="margin-bottom:6px;">
+        <div style="font-weight:900;color:#7c2d12;margin-bottom:2px;">4. 玩家互動與版權聲明</div>
+        請保持友善互動，切勿透過暱稱或局內短句發送騷擾、違法、侵權或不當內容。本遊戲之原創介面設計、貓咪貼圖及相關素材版權屬開發者所有，未經授權請勿擅自轉載或作商業用途。
+      </div>
+      <div style="font-size:11px;color:#785a46;margin-top:8px;text-align:right;">最後更新：2026 年 12 月</div>
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:center;">
+      <button type="button" class="mj-entry-btn primary" id="btnMjLegalOk" style="width:100%;max-width:180px;padding:9px 14px;font-size:13.5px;">知道了</button>
+    </div>
+  </div>
+</div>
+
 <div class="mj-modal-bg" id="mjRulesModal" aria-hidden="true">
   <div class="mj-modal-box">
     <div class="mj-modal-head">
@@ -5429,6 +5464,21 @@
   document.getElementById('btnMjRulesDone')?.addEventListener('click', mjCloseRules);
   document.getElementById('mjRulesModal')?.addEventListener('click', (ev) => {
     if (ev.target && ev.target.id === 'mjRulesModal') mjCloseRules();
+  });
+  function mjOpenLegal() {
+    const m = document.getElementById('mjLegalModal');
+    if (m) { m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
+  }
+  function mjCloseLegal() {
+    const m = document.getElementById('mjLegalModal');
+    if (m) { m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+  }
+  document.getElementById('btnMjEntryLegal')?.addEventListener('click', mjOpenLegal);
+  document.getElementById('btnMjLoginLegal')?.addEventListener('click', mjOpenLegal);
+  document.getElementById('btnMjLegalClose')?.addEventListener('click', mjCloseLegal);
+  document.getElementById('btnMjLegalOk')?.addEventListener('click', mjCloseLegal);
+  document.getElementById('mjLegalModal')?.addEventListener('click', (ev) => {
+    if (ev.target && ev.target.id === 'mjLegalModal') mjCloseLegal();
   });
 
   // ---- Firebase Realtime Database 連線（獨立版精簡：只連 RTDB，不讀寫 Firestore） ----
