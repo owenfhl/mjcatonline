@@ -6389,7 +6389,29 @@
       _mjInviteUnsubRef = ref;
       ref.limitToLast(1).on('child_added', (snap) => {
         const inv = snap.val();
-        if (!inv || !inv.roomCode || !inv.fromCode) return;
+        if (!inv || !inv.fromCode) return;
+        const fromCode = String(inv.fromCode).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!/^[A-Z0-9]{4,8}$/.test(fromCode) || fromCode === code) return;
+        // 雙向加好友通知（無需 roomCode，7 日內有效）
+        if (inv.kind === 'friend_add') {
+          try { cloudRtdb.ref('mjInvites/' + code + '/' + snap.key).remove(); } catch (_) {}
+          if (Date.now() - (Number(inv.createdAt) || 0) > 7 * 24 * 60 * 60 * 1000) return;
+          const list = mjLoadFriends();
+          if (!list.some(x => String(x.code || '').toUpperCase() === fromCode)) {
+            list.push({
+              code: fromCode,
+              name: String(inv.fromName || fromCode).trim().slice(0, 16) || fromCode,
+              formId: String(inv.fromFormId || 'k_fluffy')
+            });
+            mjSaveFriends(list);
+            mjAttachPresenceListeners();
+            mjRenderFriendsList();
+            showToast('🤝 ' + mjFormatNameWithNote(fromCode, inv.fromName || fromCode) + ' 已加你為好友，已自動互相加入！');
+            sfx('coin');
+          }
+          return;
+        }
+        if (!inv.roomCode) return;
         // 忽略超過 5 分鐘嘅舊邀請
         if (Date.now() - (Number(inv.createdAt) || 0) > 5 * 60 * 1000) return;
         // 對方已同意加入申請 → 自動入房！
@@ -9829,8 +9851,19 @@
     inp.value = '';
     mjAttachPresenceListeners();
     mjRenderFriendsList();
+    if (cloudRtdb && cloudUser) {
+      try {
+        cloudRtdb.ref('mjInvites/' + code).push({
+          kind: 'friend_add',
+          fromCode: ensureMyFriendCode(),
+          fromName: getMyPlayerName(),
+          fromFormId: state.currentFormId || 'k_fluffy',
+          createdAt: Date.now()
+        });
+      } catch (_) {}
+    }
     sfx('click');
-    showToast('✅ 已加入好友：' + code);
+    showToast((cloudRtdb && cloudUser) ? ('✅ 已加入好友並通知對方：' + code) : ('✅ 已加入好友：' + code));
   });
 
 
