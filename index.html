@@ -3717,10 +3717,10 @@
     bottom:-5px;left:20px;border-width:7px 6px 0 0;border-color:#fef3d6 transparent transparent transparent;
   }
   .mj-chat-bubble.is-text.pos-top::before{
-    top:-10px;left:50%;margin-left:-7px;border-width:0 7px 10px 7px;border-color:transparent transparent #26130b transparent;
+    left:-10px;top:50%;margin-top:-7px;border-width:7px 10px 7px 0;border-color:transparent #26130b transparent transparent;
   }
   .mj-chat-bubble.is-text.pos-top::after{
-    top:-6px;left:50%;margin-left:-5px;border-width:0 5px 7px 5px;border-color:transparent transparent #fffef7 transparent;
+    left:-6px;top:50%;margin-top:-5px;border-width:5px 7px 5px 0;border-color:transparent #fef8e6 transparent transparent;
   }
   .mj-chat-bubble.is-text.pos-left::before{
     left:-10px;top:50%;margin-top:-7px;border-width:7px 10px 7px 0;border-color:transparent #26130b transparent transparent;
@@ -3742,10 +3742,11 @@
   .mj-chat-bubble.is-sticker img{
     width:100%;height:100%;object-fit:contain;display:block;image-rendering:pixelated;
   }
-  .mj-chat-bubble.pos-top{top:108%;left:50%;transform-origin:top center;}
-  .mj-chat-bubble.pos-bottom{bottom:108%;left:14%;transform-origin:bottom left;}
-  .mj-chat-bubble.pos-left{top:50%;left:108%;transform-origin:left center;}
-  .mj-chat-bubble.pos-right{top:50%;right:108%;transform-origin:right center;}
+  .mj-plate.has-chat-bubble,.mj-plate:has(> .mj-chat-bubble){z-index:32 !important;}
+  .mj-chat-bubble.pos-top{top:50%;left:calc(100% + 10px);transform:translateY(-50%);transform-origin:left center;}
+  .mj-chat-bubble.pos-bottom{bottom:calc(100% + 10px);left:0;transform-origin:bottom left;}
+  .mj-chat-bubble.pos-left{top:50%;left:calc(100% + 10px);transform:translateY(-50%);transform-origin:left center;}
+  .mj-chat-bubble.pos-right{top:50%;right:calc(100% + 10px);transform:translateY(-50%);transform-origin:right center;}
   @keyframes mjChatPop{
     0%{opacity:0;scale:.22;rotate:-7deg;}
     6%{opacity:1;scale:1.16;rotate:3deg;}
@@ -3754,9 +3755,6 @@
     86%{opacity:1;scale:1;rotate:0deg;translate:0 0;}
     100%{opacity:0;scale:.86;rotate:0deg;translate:0 -10px;}
   }
-  .mj-chat-bubble.pos-top{transform:translateX(-50%);}
-  .mj-chat-bubble.pos-left{transform:translateY(-50%);}
-  .mj-chat-bubble.pos-right{transform:translateY(-50%);}
   /* 120+ 番高光戰報卡按鈕與視窗 */
   .mj-hl-btn{
     display:inline-flex;align-items:center;gap:4px;margin-top:4px;
@@ -6777,25 +6775,36 @@
   }
   function mjShowSeatBubble(seatIdx, payload) {
     if (!payload || typeof payload !== 'object') return;
-    const mySeat = mjMySeatIndexSafe();
     const resolvedByCode = payload.fromCode ? mjResolveSeatFromCode(payload.fromCode) : -1;
     const rawSeat = (resolvedByCode >= 0)
       ? resolvedByCode
       : ((typeof payload.seat === 'number' && payload.seat >= 0 && payload.seat < 4) ? payload.seat : Number(seatIdx));
     if (!Number.isInteger(rawSeat) || rawSeat < 0 || rawSeat > 3) return;
+    const mySeat = mjMySeatIndexSafe();
     const rel = ((rawSeat - mySeat) % 4 + 4) % 4;
-    let seatElId = 'mjSeatBottom';
+    let fallbackSeatId = 'mjSeatBottom';
     let posCls = 'pos-bottom';
-    if (rel === 2) { seatElId = 'mjSeatTop'; posCls = 'pos-top'; }
-    else if (rel === 1) { seatElId = 'mjSeatRight'; posCls = 'pos-right'; }
-    else if (rel === 3) { seatElId = 'mjSeatLeft'; posCls = 'pos-left'; }
-    const host = document.getElementById(seatElId);
+    if (rel === 2) { fallbackSeatId = 'mjSeatTop'; posCls = 'pos-top'; }
+    else if (rel === 1) { fallbackSeatId = 'mjSeatRight'; posCls = 'pos-right'; }
+    else if (rel === 3) { fallbackSeatId = 'mjSeatLeft'; posCls = 'pos-left'; }
+    // 直接跟發送者真實名牌（.mj-plate[data-seat]）定位，永唔會錯位或跳到自己嗰邊
+    const plateHost = document.querySelector('#mjTable .mj-plate[data-seat="' + rawSeat + '"]');
+    const seatWrap = plateHost && plateHost.closest ? plateHost.closest('#mjSeatTop, #mjSeatRight, #mjSeatLeft, #mjSeatBottom') : null;
+    if (seatWrap) {
+      if (seatWrap.id === 'mjSeatTop') posCls = 'pos-top';
+      else if (seatWrap.id === 'mjSeatRight') posCls = 'pos-right';
+      else if (seatWrap.id === 'mjSeatLeft') posCls = 'pos-left';
+      else if (seatWrap.id === 'mjSeatBottom') posCls = 'pos-bottom';
+    }
+    const host = plateHost || document.getElementById(fallbackSeatId);
+    const outerSeat = seatWrap || document.getElementById(fallbackSeatId);
     if (!host) return;
-    const oldB = host.querySelector('.mj-chat-bubble');
-    if (oldB) oldB.remove();
-    if (_mjChatBubbleTimers[seatElId]) { clearTimeout(_mjChatBubbleTimers[seatElId]); _mjChatBubbleTimers[seatElId] = null; }
+    const timerKey = 'seat_' + rawSeat;
+    if (outerSeat) outerSeat.querySelectorAll('.mj-chat-bubble').forEach(el => el.remove());
+    if (_mjChatBubbleTimers[timerKey]) { clearTimeout(_mjChatBubbleTimers[timerKey]); _mjChatBubbleTimers[timerKey] = null; }
 
     const b = document.createElement('div');
+    b.setAttribute('data-bubble-seat', String(rawSeat));
     if (typeof payload.s === 'number' && MJ_STICKERS[payload.s]) {
       b.className = 'mj-chat-bubble is-sticker ' + posCls;
       const img = document.createElement('img');
@@ -6809,11 +6818,17 @@
       return;
     }
     host.classList.add('has-chat-bubble');
+    if (outerSeat) outerSeat.classList.add('has-chat-bubble');
     host.appendChild(b);
-    _mjChatBubbleTimers[seatElId] = setTimeout(() => {
-      if (b.parentNode) b.remove();
+    _mjChatBubbleTimers[timerKey] = setTimeout(() => {
+      const curParent = b.parentNode;
+      if (curParent) {
+        b.remove();
+        if (!curParent.querySelector('.mj-chat-bubble')) curParent.classList.remove('has-chat-bubble');
+      }
       if (!host.querySelector('.mj-chat-bubble')) host.classList.remove('has-chat-bubble');
-      _mjChatBubbleTimers[seatElId] = null;
+      if (outerSeat && !outerSeat.querySelector('.mj-chat-bubble')) outerSeat.classList.remove('has-chat-bubble');
+      _mjChatBubbleTimers[timerKey] = null;
     }, 4050);
   }
   function mjDetachChatListener() {
@@ -9969,10 +9984,6 @@ const FAN_TABLE = [
   { id:'noWordFlower', name:'無字花', fan:10, cat:'花摸' },
   { id:'openKong', name:'明槓', fan:1, cat:'槓摸' },
   { id:'closedKong', name:'暗槓', fan:2, cat:'槓摸' },
-  { id:'twoKong', name:'兩槓', fan:10, cat:'槓摸' },
-  { id:'threeKong', name:'三槓', fan:30, cat:'槓摸' },
-  { id:'fourKong', name:'四槓', fan:70, cat:'槓摸' },
-  { id:'fiveKong', name:'五槓', fan:160, cat:'槓摸' },
   { id:'selfDraw', name:'自摸', fan:1, cat:'基本' },
   { id:'ding', name:'叮', fan:5, cat:'基本' },
   { id:'closedHand', name:'門清', fan:5, cat:'基本' },
@@ -10092,7 +10103,6 @@ const MAX_ONLY_GROUPS = [
   ['noFlower', 'noWordBigFlat'],
   ['noWord', 'noWordFlower'],
   ['noFlower', 'noWordFlower'],
-  ['openKong', 'closedKong', 'twoKong', 'threeKong', 'fourKong', 'fiveKong'],
   ['smallThreeDragon', 'bigThreeDragon'],
   ['smallFourJoy', 'bigFourJoy'],
   ['smallThreeWind', 'bigThreeWind'],
@@ -11884,14 +11894,22 @@ function evaluateDecomposition(decomp, hand) {
     else matchedIds.push('fullHelp');
   }
 
-  const totalKongs = openKongCount + closedKongCount;
-  if (totalKongs === 1) {
-    if (closedKongCount === 1) matchedIds.push('closedKong');
-    else matchedIds.push('openKong');
-  } else if (totalKongs === 2) matchedIds.push('twoKong');
-  else if (totalKongs === 3) matchedIds.push('threeKong');
-  else if (totalKongs === 4) matchedIds.push('fourKong');
-  else if (totalKongs >= 5) matchedIds.push('fiveKong');
+  if (openKongCount > 0) {
+    dynamicDetails.push({
+      id: 'openKong',
+      name: openKongCount > 1 ? `明槓 ×${openKongCount}` : '明槓',
+      fan: openKongCount * 1,
+      cat: '槓摸'
+    });
+  }
+  if (closedKongCount > 0) {
+    dynamicDetails.push({
+      id: 'closedKong',
+      name: closedKongCount > 1 ? `暗槓 ×${closedKongCount}` : '暗槓',
+      fan: closedKongCount * 2,
+      cat: '槓摸'
+    });
+  }
 
   let closedTripletsCount = closedKongCount;
   const closedCounts = {};
@@ -12275,7 +12293,7 @@ function mjHaptic(pat) {
 }
 const MJ_SPECIAL_FAN = {
   tianDing: 60,   // 起手換牌後叫胡
-  deiDing: 40,    // 抽第一隻牌叫胡
+  deiDing: 50,    // 抽第一隻牌叫胡
   heavenWin: 120, // 天胡
   earthWin: 100,  // 地胡
   humanWin: 80,   // 人胡
@@ -14656,7 +14674,7 @@ function mjActDiscard(tileId, withDing) {
       if (isFirstDraw && !(game.tianDing && game.tianDing[my])) {
         if (!Array.isArray(game.deiDing)) game.deiDing = [false, false, false, false];
         game.deiDing[my] = true;
-        game.log.push(mjSeatName(room, my) + ' 宣告「地叮」（+40番）！');
+        game.log.push(mjSeatName(room, my) + ' 宣告「地叮」（+50番）！');
       }
       game.ding[my] = true;
       game.dingFresh[my] = true;
@@ -15628,7 +15646,7 @@ function mjBotShouldClosedKong(room, game, seat, ckTile, hand, vis) {
 }
 
 function mjBotShouldDeclareDing(room, game, seat, hand, vis, isFirst) {
-  if (isFirst) return true; // 地叮 +40 番必宣
+  if (isFirst) return true; // 地叮 +50 番必宣
   const diff = (typeof mjGetSeatBotDiff === 'function') ? mjGetSeatBotDiff(room, seat) : mjGetBotDifficulty();
   const wall = mjWallLeft(game);
   if (wall < 14) return false;
@@ -16681,7 +16699,7 @@ function mjHostTick() {
             if (!Array.isArray(g.dingNeedSideways)) g.dingNeedSideways = [false, false, false, false];
             g.deiDing[s] = true; g.ding[s] = true; g.dingFresh[s] = true;
             g.dingNeedSideways[s] = true;
-            g.log.push(mjSeatName(r, s) + ' 宣告「地叮」（+40番）！');
+            g.log.push(mjSeatName(r, s) + ' 宣告「地叮」（+50番）！');
           } else if (mjWallLeft(g) >= 14 && mjBotShouldDeclareDing(r, g, s, hand, mjBotVisibleCounts(g), false)) {
             if (!Array.isArray(g.ding)) g.ding = [false, false, false, false];
             if (!Array.isArray(g.dingFresh)) g.dingFresh = [false, false, false, false];
@@ -16844,10 +16862,20 @@ function mjSetHTML(el, html) {
   if (!el) return false;
   const out = String(html || '');
   if (el.__mjHTML === out) return false;
-  const savedBubbles = el.querySelectorAll ? Array.from(el.querySelectorAll(':scope > .mj-chat-bubble')) : [];
+  const savedBubbles = el.querySelectorAll
+    ? Array.from(el.querySelectorAll('.mj-chat-bubble')).map(b => ({ el: b, seat: b.getAttribute('data-bubble-seat') }))
+    : [];
   el.__mjHTML = out;
   el.innerHTML = out;
-  savedBubbles.forEach(b => el.appendChild(b));
+  savedBubbles.forEach(item => {
+    const p = (item.seat !== null && el.querySelector) ? el.querySelector('.mj-plate[data-seat="' + item.seat + '"]') : null;
+    if (p) {
+      p.classList.add('has-chat-bubble');
+      p.appendChild(item.el);
+    } else {
+      el.appendChild(item.el);
+    }
+  });
   return true;
 }
 
@@ -17853,7 +17881,7 @@ function mjPlayPawDiscard(seat, tileId, dingKind) {
   const p = palettes[(Number(seat) || 0) % 4];
   let stampHtml = '';
   if (isDing) {
-    const label = dingKind === 'tian' ? '⚡ 天叮！+60番' : (dingKind === 'dei' ? '🔥 地叮！+40番' : '⚡ 叮！');
+    const label = dingKind === 'tian' ? '⚡ 天叮！+60番' : (dingKind === 'dei' ? '🔥 地叮！+50番' : '⚡ 叮！');
     stampHtml = '<div class="mj-ding-stamp' + (isHot ? ' hot' : '') + '">' + label + '</div>';
     const stage = host.closest ? host.closest('.mj-stage') : null;
     if (stage) {
@@ -18012,7 +18040,7 @@ function mjPlateHTML(room, game, seat, opts) {
   const ava = filled
     ? `<span class="mj-ava${avaFxCls}"><canvas width="72" height="72" data-ava="${escapeHtml(formId)}" data-mood="${_catMood}"></canvas>${avaFxSvg}<span class="mj-wind${isDealer ? ' dealer' : ''}">${wins[seat] || '東'}</span></span>`
     : '<span class="mj-ava" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:.8em;">?</span>';
-  return '<div class="mj-plate' + (active ? ' active' : '') + (isDealer ? ' is-dealer' : '') + (isAnyDing ? ' is-ding' : '') + (isHotDing ? ' is-hot-ding' : '') + '">' + dingBadge + ava +
+  return '<div class="mj-plate' + (active ? ' active' : '') + (isDealer ? ' is-dealer' : '') + (isAnyDing ? ' is-ding' : '') + (isHotDing ? ' is-hot-ding' : '') + '" data-seat="' + seat + '">' + dingBadge + ava +
     '<span class="mj-plate-body"><span class="mj-name">' + escapeHtml(nm) + '</span>' + (tags ? '<span class="mj-tags">' + tags + '</span>' : '') + '</span>' +
     scoreHtml + '</div>';
 }
@@ -18501,7 +18529,7 @@ function mjActionsHTML(room, game, my) {
       });
       const isFirstDraw = ((game.drawCount && game.drawCount[my]) || 0) === 1 && (game.meldCount || 0) === 0;
       const dingLabel = (isFirstDraw && !(game.tianDing && game.tianDing[my]))
-        ? (mjDingMode ? '地叮 +40✔' : '地叮 +40')
+        ? (mjDingMode ? '地叮 +50✔' : '地叮 +50')
         : (mjDingMode ? '叮 ✔' : '叮');
       if (mjSelectedTile) {
         const canDingNow = mjIsTenpaiAfterDiscard(room, game, my, mjSelectedTile);
@@ -18516,7 +18544,7 @@ function mjActionsHTML(room, game, my) {
       }
     } else {
       if (game.tianDing && game.tianDing[my]) parts.push('<span class="mj-wait">⚡ 已天叮 (+60番)</span>');
-      else if (game.deiDing && game.deiDing[my]) parts.push('<span class="mj-wait">🔥 已地叮 (+40番)</span>');
+      else if (game.deiDing && game.deiDing[my]) parts.push('<span class="mj-wait">🔥 已地叮 (+50番)</span>');
       else parts.push('<span class="mj-wait">已叮牌（自動摸打中…）</span>');
     }
     if (peekBtnHtml) parts.push(peekBtnHtml);
