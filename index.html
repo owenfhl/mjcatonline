@@ -2727,6 +2727,7 @@
 
   /* ============== 四方座位（緊湊貼邊，零遮擋） ============== */
   .mj-seat{position:absolute;z-index:4;display:flex;flex-direction:column;gap:.2em;}
+  .mj-seat.has-chat-bubble,.mj-seat:has(> .mj-chat-bubble){z-index:30 !important;}
   .mj-seat-top{
     top:calc(var(--pad-t) + 2.45em);left:50%;transform:translateX(-50%);
     flex-direction:row;align-items:center;gap:.45em;max-width:calc(var(--sw) - 18em);
@@ -6763,12 +6764,26 @@
       if (_mjChatCdTimer) { clearInterval(_mjChatCdTimer); _mjChatCdTimer = null; }
     }
   }
+  function mjResolveSeatFromCode(codeStr) {
+    const target = String(codeStr || '').trim().toUpperCase();
+    if (!target) return -1;
+    const room = (typeof mjRoom !== 'undefined') ? mjRoom : null;
+    if (!room || !room.seats) return -1;
+    for (let i = 0; i < 4; i++) {
+      const s = room.seats[i];
+      if (s && String(s.code || '').trim().toUpperCase() === target) return i;
+    }
+    return -1;
+  }
   function mjShowSeatBubble(seatIdx, payload) {
     if (!payload || typeof payload !== 'object') return;
-    const mySeat = (typeof mjMySeat === 'number' && mjMySeat >= 0 && mjMySeat < 4)
-      ? mjMySeat
-      : mjMySeatIndexSafe();
-    const rel = ((Number(seatIdx) - mySeat) % 4 + 4) % 4;
+    const mySeat = mjMySeatIndexSafe();
+    const resolvedByCode = payload.fromCode ? mjResolveSeatFromCode(payload.fromCode) : -1;
+    const rawSeat = (resolvedByCode >= 0)
+      ? resolvedByCode
+      : ((typeof payload.seat === 'number' && payload.seat >= 0 && payload.seat < 4) ? payload.seat : Number(seatIdx));
+    if (!Number.isInteger(rawSeat) || rawSeat < 0 || rawSeat > 3) return;
+    const rel = ((rawSeat - mySeat) % 4 + 4) % 4;
     let seatElId = 'mjSeatBottom';
     let posCls = 'pos-bottom';
     if (rel === 2) { seatElId = 'mjSeatTop'; posCls = 'pos-top'; }
@@ -6793,9 +6808,11 @@
     } else {
       return;
     }
+    host.classList.add('has-chat-bubble');
     host.appendChild(b);
     _mjChatBubbleTimers[seatElId] = setTimeout(() => {
       if (b.parentNode) b.remove();
+      if (!host.querySelector('.mj-chat-bubble')) host.classList.remove('has-chat-bubble');
       _mjChatBubbleTimers[seatElId] = null;
     }, 4050);
   }
@@ -6837,11 +6854,10 @@
     });
   }
   function mjMySeatIndexSafe() {
-    const room = (typeof mjRoom !== 'undefined') ? mjRoom : null;
-    if (!room || !Array.isArray(room.seats)) return 0;
-    const myCode = ensureMyFriendCode();
-    const idx = room.seats.findIndex(s => s && s.code === myCode);
-    return idx >= 0 ? idx : 0;
+    const byCode = mjResolveSeatFromCode(ensureMyFriendCode());
+    if (byCode >= 0) return byCode;
+    if (typeof mjMySeat === 'number' && mjMySeat >= 0 && mjMySeat < 4) return mjMySeat;
+    return 0;
   }
   async function mjSendChatPayload(payload) {
     if (mjGetChatCooldownLeft() > 0) {
@@ -6849,7 +6865,7 @@
       return false;
     }
     const mySeat = mjMySeatIndexSafe();
-    const msg = Object.assign({}, payload, { ts: Date.now() });
+    const msg = Object.assign({}, payload, { ts: Date.now(), seat: mySeat, fromCode: ensureMyFriendCode() });
     _mjChatLastSentAt = Date.now();
     mjUpdateChatCooldownUI();
     mjCloseChatModal();
