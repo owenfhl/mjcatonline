@@ -3699,10 +3699,12 @@
     will-change:transform,opacity;
   }
   .mj-chat-bubble.is-text{
+    display:block;box-sizing:border-box;
+    width:max-content;min-width:3.2em;max-width:calc(8 * 1.03em + 1.74em + 6px);
     background:linear-gradient(180deg,#fffef7 0%,#fef3d6 100%);
     color:#26130b;border:3px solid #26130b;
-    border-radius:14px;padding:.5em .88em;font-size:.98em;font-weight:900;
-    line-height:1.28;min-width:3.6em;max-width:14.5em;white-space:normal;word-break:break-word;
+    border-radius:14px;padding:.46em .82em;font-size:.98em;font-weight:900;
+    line-height:1.32;white-space:normal;word-break:break-word;overflow-wrap:anywhere;
     box-shadow:0 4px 0 #26130b,inset 0 2px 0 rgba(255,255,255,.92),inset 0 -2px 0 #e9cf96,0 8px 18px rgba(0,0,0,.5);
     text-shadow:none;text-align:center;letter-spacing:.03em;
   }
@@ -4748,7 +4750,7 @@
         </div>
         <div class="mj-chat-grid" id="mjChatStickerGrid"></div>
         <div class="mj-chat-row">
-          <input type="text" id="mjChatTextInput" maxlength="16" placeholder="輸入短句（上限 16 字）">
+          <input type="text" id="mjChatTextInput" maxlength="30" placeholder="輸入短句（15中文字 / 30英文）">
           <button type="button" class="mj-fr-btn inv" id="btnMjChatSend" style="padding:7px 14px;white-space:nowrap;">發送</button>
         </div>
         <div class="mj-chat-cd" id="mjChatCooldown"></div>
@@ -6773,6 +6775,24 @@
     }
     return -1;
   }
+  const MJ_CHAT_MAX_UNITS = 30; // 15 中文字 / 30 英文半形字元
+  function mjChatWeightedLen(str) {
+    let u = 0;
+    for (const ch of String(str || '')) {
+      u += (ch.charCodeAt(0) > 255) ? 2 : 1;
+    }
+    return u;
+  }
+  function mjChatTrimWeighted(str, maxUnits = MJ_CHAT_MAX_UNITS) {
+    let u = 0, out = '';
+    for (const ch of String(str || '')) {
+      const w = (ch.charCodeAt(0) > 255) ? 2 : 1;
+      if (u + w > maxUnits) break;
+      out += ch;
+      u += w;
+    }
+    return out;
+  }
   function mjShowSeatBubble(senderKey, payload) {
     if (!payload || typeof payload !== 'object') return;
     // 以不可變嘅玩家碼（fromCode）作為唯一身份，完全唔受隨機換位或四方視角影響
@@ -6816,7 +6836,7 @@
       b.appendChild(img);
     } else if (payload.t && String(payload.t).trim()) {
       b.className = 'mj-chat-bubble is-text ' + posCls;
-      b.textContent = String(payload.t).trim().slice(0, 16);
+      b.textContent = mjChatTrimWeighted(String(payload.t).trim(), MJ_CHAT_MAX_UNITS);
     } else {
       return;
     }
@@ -6932,9 +6952,24 @@
   document.getElementById('mjChatModal')?.addEventListener('click', (ev) => {
     if (ev.target && ev.target.id === 'mjChatModal') mjCloseChatModal();
   });
+  let _mjChatComposing = false;
+  const _mjChatInpEl = document.getElementById('mjChatTextInput');
+  if (_mjChatInpEl) {
+    _mjChatInpEl.addEventListener('compositionstart', () => { _mjChatComposing = true; });
+    _mjChatInpEl.addEventListener('compositionend', () => {
+      _mjChatComposing = false;
+      const trimmed = mjChatTrimWeighted(_mjChatInpEl.value, MJ_CHAT_MAX_UNITS);
+      if (_mjChatInpEl.value !== trimmed) _mjChatInpEl.value = trimmed;
+    });
+    _mjChatInpEl.addEventListener('input', () => {
+      if (_mjChatComposing) return;
+      const trimmed = mjChatTrimWeighted(_mjChatInpEl.value, MJ_CHAT_MAX_UNITS);
+      if (_mjChatInpEl.value !== trimmed) _mjChatInpEl.value = trimmed;
+    });
+  }
   document.getElementById('btnMjChatSend')?.addEventListener('click', () => {
     const inp = document.getElementById('mjChatTextInput');
-    const txt = inp ? String(inp.value || '').trim().slice(0, 16) : '';
+    const txt = inp ? mjChatTrimWeighted(String(inp.value || '').trim(), MJ_CHAT_MAX_UNITS) : '';
     if (!txt) { showToast('請先輸入短句'); return; }
     inp.value = '';
     mjSendChatPayload({ t: txt });
