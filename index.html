@@ -4622,21 +4622,18 @@
 
 </div>
 
-<!-- 新玩家登入選擇畫面（Google / 遊客） -->
+<!-- 登入畫面（僅限 Google 登入） -->
 <div class="mj-modal-bg" id="mjLoginModal" aria-hidden="true" style="z-index:620;background:rgba(3,18,12,0.92);backdrop-filter:blur(4px);">
   <div class="mj-modal-box" style="max-width:360px;text-align:center;background:linear-gradient(180deg,#0f3b2a 0%,#082419 100%);border:2.5px solid #d4a44d;color:#fef3c7;">
     <div style="font-size:20px;font-weight:900;letter-spacing:1px;margin:4px 0 6px;color:#fde047;">🀄 歡迎嚟到貓咪麻將</div>
     <div style="font-size:12px;line-height:1.55;color:#e2e8f0;font-weight:700;margin-bottom:14px;">
-      請選擇登入方式開始遊玩：<br>
-      <span style="color:#86efac;">Google 登入</span>會自動攞返原本嘅好友碼、清單同備注；<br>
-      <span style="color:#cbd5e1;">遊客登入</span>會為你派發一個新嘅玩家碼。
+      請使用 <span style="color:#86efac;">Google 帳號</span> 登入開始遊玩，自動同步玩家碼、好友清單同備注。<br>
+      <span style="color:#fde68a;font-size:11px;">（舊遊客用呢部機直接登入 Google，會自動保留原有資料）</span>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px;">
-      <button type="button" id="btnMjLoginGoogle" style="width:100%;padding:12px 14px;border-radius:10px;border:2px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.3);">🔐 Google 登入（保留好友碼／清單）</button>
-      <button type="button" id="btnMjLoginGuest" style="width:100%;padding:11px 14px;border-radius:10px;border:2px solid #d4a44d;background:linear-gradient(180deg,#1e6f4f,#134e37);color:#fef3c7;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.3);">👤 遊客登入（獲派新玩家碼）</button>
+      <button type="button" id="btnMjLoginGoogle" style="width:100%;padding:12px 14px;border-radius:10px;border:2px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:14.5px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.3);">🔐 使用 Google 帳號登入</button>
     </div>
-    <div style="font-size:10.5px;color:#fde68a;margin-top:11px;font-weight:700;line-height:1.45;">⚠️ 遊客模式清快取或換機將遺失玩家碼與戰績，建議隨時喺主頁綁定 Google 帳號</div>
-    <div style="font-size:10.5px;color:#cbd5e1;margin-top:7px;font-weight:700;line-height:1.45;">純娛樂無真錢・繼續即代表同意 <button type="button" id="btnMjLoginLegal" style="background:none;border:none;padding:0;color:#fde047;font-size:10.5px;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit;">《免責聲明與私隱政策》</button></div>
+    <div style="font-size:10.5px;color:#cbd5e1;margin-top:11px;font-weight:700;line-height:1.45;">純娛樂無真錢・繼續即代表同意 <button type="button" id="btnMjLoginLegal" style="background:none;border:none;padding:0;color:#fde047;font-size:10.5px;font-weight:800;text-decoration:underline;cursor:pointer;font-family:inherit;">《免責聲明與私隱政策》</button></div>
   </div>
 </div>
 
@@ -4669,7 +4666,7 @@
       </div>
       <div style="margin-bottom:10px;">
         <div style="font-weight:900;color:#7c2d12;margin-bottom:2px;">2. 私隱與資料收集聲明</div>
-        為提供跨裝置存檔、聯機對戰及好友功能，本遊戲透過 <b>Google Firebase</b>（身份驗證及即時資料庫）收集並儲存最少必要資料，包括：匿名或 Google 帳號識別碼（UID）、自訂暱稱、玩家碼、好友清單與備注、頭像進度及對戰戰績。局內貼圖與短句僅作即時對戰顯示，並於重開局時清除。上述資料<b>絕不會出售或用於商業廣告</b>。遊客模式之匿名帳號僅綁定本機瀏覽器，<b>清除快取、使用無痕模式或更換裝置將無法找回原玩家碼、好友清單與戰績，建議綁定 Google 帳號</b>。如欲清除本機資料，可清除瀏覽器快取；如欲刪除雲端帳號資料，請聯絡開發者。
+        為提供跨裝置存檔、聯機對戰及好友功能，本遊戲透過 <b>Google Firebase</b>（身份驗證及即時資料庫）收集並儲存最少必要資料，包括：Google 帳號識別碼（UID）、自訂暱稱、玩家碼、好友清單與備注、頭像進度及對戰戰績。局內貼圖與短句僅作即時對戰顯示，並於重開局時清除。上述資料<b>絕不會出售或用於商業廣告</b>。如欲清除本機資料，可清除瀏覽器快取；如欲刪除雲端帳號資料，請聯絡開發者。
       </div>
       <div style="margin-bottom:10px;">
         <div style="font-weight:900;color:#7c2d12;margin-bottom:2px;">3. 服務現狀與穩定性免責</div>
@@ -5535,14 +5532,14 @@
 
   async function initCloudConnection(forceReconnect = false, opts = {}) {
     const cfg = DEFAULT_FIREBASE_CONFIG;
-    const allowAnon = (opts && opts.allowAnon !== undefined) ? !!opts.allowAnon : !!mjAuthMode;
+    const allowAnon = false; // 已停用遊客登入，全數改用 Google 登入
     const myCode = ensureMyFriendCode();
     const codeEl = document.getElementById('cloudMyCode');
     if (codeEl) codeEl.textContent = myCode || '------';
     if (cloudRtdb && cloudUser && !forceReconnect) return true;
     if (cloudConnecting) return false;
     cloudConnecting = true;
-    setCloudStatus(allowAnon ? '🟡 連線至 Firebase RTDB 中…' : '🟡 等待選擇登入方式…', 'warn');
+    setCloudStatus('🟡 請先登入 Google 帳號…', 'warn');
     try {
       await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js');
       await loadScriptOnce('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js');
@@ -5574,26 +5571,24 @@
         const anonCred = await cloudAuth.signInAnonymously();
         user = anonCred.user;
       }
-      if (!user) {
+      if (!user || user.isAnonymous) {
+        // 若係舊遊客快取（user.isAnonymous），保留 cloudAuth.currentUser 供連結升級 Google，但強制彈出登入視窗
+        cloudUser = user || null;
         cloudConnecting = false;
-        setCloudStatus('🟡 請先選擇 Google 或遊客登入', 'warn');
+        setCloudStatus('🟡 請先使用 Google 帳號登入', 'warn');
+        if (typeof mjOpenLoginModal === 'function') mjOpenLoginModal();
         try { mjRenderGoogleAuthBox(); } catch (_) {}
         return false;
       }
       cloudUser = user;
       if (cloudRtdb && cloudUser) {
-        const isGoogle = (typeof mjIsGoogleSignedIn === 'function') && mjIsGoogleSignedIn();
-        if (isGoogle) {
-          mjSetAuthMode('google');
-          if (typeof mjCloseLoginModal === 'function') mjCloseLoginModal();
-          if (typeof mjPullAndMergeGoogleProfile === 'function') {
-            try { await mjPullAndMergeGoogleProfile(!!redirectUser); } catch (_) {}
-          }
+        mjSetAuthMode('google');
+        if (typeof mjCloseLoginModal === 'function') mjCloseLoginModal();
+        if (typeof mjPullAndMergeGoogleProfile === 'function') {
+          try { await mjPullAndMergeGoogleProfile(!!redirectUser); } catch (_) {}
         }
         const curCode = ensureMyFriendCode();
-        setCloudStatus(isGoogle
-          ? `🟢 Google 已同步（玩家碼：${curCode}）`
-          : `🟢 已連線雲端（玩家碼：${curCode}）`, 'ok');
+        setCloudStatus(`🟢 Google 已同步（玩家碼：${curCode}）`, 'ok');
         cloudConnecting = false;
         try { mjRenderGoogleAuthBox(); mjSyncMyPresence(); mjStartInviteListener(); } catch (_) {}
         return true;
@@ -6337,14 +6332,15 @@
   async function mjHandleGoogleSignOut() {
     try {
       if (!cloudAuth) return;
+      mjDetachPresenceListeners();
+      if (_mjInviteUnsubRef) { try { _mjInviteUnsubRef.off(); } catch (_) {} _mjInviteUnsubRef = null; _mjInviteListenCode = ''; }
       await cloudAuth.signOut();
-      const anon = await cloudAuth.signInAnonymously();
-      cloudUser = anon.user;
-      setCloudStatus(`🟢 已連線雲端（玩家碼：${ensureMyFriendCode()}）`, 'ok');
+      cloudUser = null;
+      mjSetAuthMode('');
+      setCloudStatus('🟡 請先使用 Google 帳號登入', 'warn');
       mjRenderGoogleAuthBox();
-      mjSyncMyPresence();
-      mjStartInviteListener();
-      showToast('已登出 Google（本機好友清單仍保留）');
+      mjOpenLoginModal();
+      showToast('已登出 Google，請重新登入');
     } catch (_) {
       showToast('登出失敗，請稍後再試');
     }
@@ -6394,7 +6390,7 @@
     }
   }
   document.getElementById('btnMjLoginGoogle')?.addEventListener('click', mjHandleGoogleSignIn);
-  document.getElementById('btnMjLoginGuest')?.addEventListener('click', mjHandleGuestLogin);
+  // 已停用遊客登入按鈕
   window.mjOpenLoginModal = mjOpenLoginModal;
   window.mjCloseLoginModal = mjCloseLoginModal;
   window.mjHandleGuestLogin = mjHandleGuestLogin;
@@ -10137,14 +10133,14 @@
   });
 
   refreshEntryProfile();
-  if (!mjAuthMode) {
-    // 全新玩家：先顯示 Google / 遊客 登入畫面，唔會第一時間派發 Firebase 玩家碼
+  if (mjAuthMode !== 'google') {
+    // 僅限 Google 登入：未登入 Google（含舊遊客）先顯示 Google 登入畫面
     mjOpenLoginModal();
-    setCloudStatus('🟡 請先選擇 Google 或遊客登入', 'warn');
+    setCloudStatus('🟡 請先使用 Google 帳號登入', 'warn');
     setTimeout(() => { initCloudConnection(false, { allowAnon: false }); }, 400);
   } else {
-    // 已有紀錄玩家：照常靜默連線 RTDB
-    setTimeout(() => { initCloudConnection(false, { allowAnon: true }); }, 600);
+    // 已有 Google 登入紀錄玩家：靜默恢復連線
+    setTimeout(() => { initCloudConnection(false, { allowAnon: false }); }, 600);
   }
 
   // ---- 麻將核心模組（完整保留所有鎖定規則） ----
