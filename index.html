@@ -6706,15 +6706,30 @@
     box.innerHTML = list.map(f => {
       const code = String(f.code || '').toUpperCase();
       const pres = _mjPresenceCache[code];
-      const _onlMaxMs = (pres && pres.roomCode) ? (60 * 60 * 1000) : (15 * 60 * 1000);
-      const online = !!(pres && pres.online && (Date.now() - (Number(pres.lastSeen) || 0) < _onlMaxMs));
+      const _ageMs = pres && pres.lastSeen ? Math.max(0, Date.now() - Number(pres.lastSeen)) : Infinity;
+      const _inGameRecent = !!(pres && pres.roomCode);
+      const online = _inGameRecent || !!(pres && pres.online && _ageMs < 15 * 60 * 1000);
+      const _fmtGameDur = (ms) => {
+        if (!Number.isFinite(ms)) return '進行中';
+        const mins = Math.floor(ms / 60000);
+        if (mins < 1) return '剛剛';
+        if (mins < 60) return mins + ' 分鐘';
+        const hrs = Math.floor(mins / 60);
+        const rem = mins % 60;
+        if (hrs < 24) return rem > 0 ? (hrs + ' 小時 ' + rem + ' 分鐘') : (hrs + ' 小時');
+        const days = Math.floor(hrs / 24);
+        const remH = hrs % 24;
+        return remH > 0 ? (days + ' 天 ' + remH + ' 小時') : (days + ' 天');
+      };
       const nm = (pres && pres.name) || f.name || code;
       const note = f.note ? String(f.note).trim() : '';
       const nmLabel = note ? (nm + '（' + note + '）') : nm;
       const formId = (pres && pres.formId) || f.formId || 'k_fluffy';
       const statusTxt = !cloudRtdb
         ? '離線模式（未連雲端）'
-        : (online ? (pres.roomCode ? ('在線・房號 ' + escapeHtml(pres.roomCode)) : '在線') : mjRelLastSeen(pres && pres.lastSeen));
+        : (_inGameRecent
+            ? ('遊戲中・' + _fmtGameDur(_ageMs) + '・房號 ' + escapeHtml(pres.roomCode))
+            : (online ? '在線' : mjRelLastSeen(pres && pres.lastSeen)));
       return '<div class="mj-fr-row">' +
         '<div class="mj-fr-top">' +
           '<canvas class="mj-fr-ava" width="48" height="48" data-fr-ava="' + escapeHtml(formId) + '"></canvas>' +
@@ -13968,8 +13983,11 @@ function mjActLai(action, pairKeyArg) {
     const key = pairKeyArg || '';
     const e = key ? ledger[key] : null;
     if (!e || !e.count || e.count % 3 !== 0) return false;
-    // 權限檢查：只容許被拉者本人，或房主代電腦玩家投降
-    const canAct = (Number(mjMySeat) === Number(e.from)) || (mjIsHost(r) && mjIsBot(mjSeatInfo(r, e.from)));
+    // 權限檢查：以不可變玩家碼或座位確認係被拉者本人，或房主代電腦玩家投降
+    const _myCode = (typeof ensureMyFriendCode === 'function') ? String(ensureMyFriendCode() || '').trim().toUpperCase() : '';
+    const _fromInfo = mjSeatInfo(r, e.from);
+    const _isOwner = (Number(mjMySeat) === Number(e.from)) || !!(_myCode && _fromInfo && String(_fromInfo.code || '').trim().toUpperCase() === _myCode);
+    const canAct = _isOwner || (mjIsHost(r) && mjIsBot(_fromInfo));
     if (!canAct) return false;
     const pay = Math.max(0, Number(e.total) || 0);
     const cnt = Number(e.count) || 0;
@@ -19058,7 +19076,10 @@ function mjResultHTML(room, game) {
         const remain = canSurr ? 0 : (3 - (e.count % 3));
         const nextPulled = Math.ceil((Number(e.total) || 0) * 1.5);
         const kickHalf = Math.floor((Number(e.total) || 0) / 2);
-        const canClickSurr = canSurr && (mjMySeat === e.from || (mjIsHost(room) && mjIsBot(mjSeatInfo(room, e.from))));
+        const _myC = (typeof ensureMyFriendCode === 'function') ? String(ensureMyFriendCode() || '').trim().toUpperCase() : '';
+        const _fInf = mjSeatInfo(room, e.from);
+        const _isMeFrom = (Number(mjMySeat) === Number(e.from)) || !!(_myC && _fInf && String(_fInf.code || '').trim().toUpperCase() === _myC);
+        const canClickSurr = canSurr && (_isMeFrom || (mjIsHost(room) && mjIsBot(_fInf)));
         body += '<div style="padding:.36em .5em;border-radius:.52em;background:rgba(0,0,0,.32);border:1px solid rgba(251,191,36,.45);">';
         body += '<div style="display:flex;justify-content:space-between;align-items:center;gap:.4em;flex-wrap:wrap;">' +
           '<span style="font-size:.76em;font-weight:900;color:#fef08a;">' + wins[e.to] + '・' + escapeHtml(mjShort(mjSeatName(room, e.to), 6)) + ' 拉 ' + wins[e.from] + '・' + escapeHtml(mjShort(mjSeatName(room, e.from), 6)) + '（拉 ' + e.count + '）</span>' +
