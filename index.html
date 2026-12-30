@@ -13968,6 +13968,9 @@ function mjActLai(action, pairKeyArg) {
     const key = pairKeyArg || '';
     const e = key ? ledger[key] : null;
     if (!e || !e.count || e.count % 3 !== 0) return false;
+    // 權限檢查：只容許被拉者本人，或房主代電腦玩家投降
+    const canAct = (Number(mjMySeat) === Number(e.from)) || (mjIsHost(r) && mjIsBot(mjSeatInfo(r, e.from)));
+    if (!canAct) return false;
     const pay = Math.max(0, Number(e.total) || 0);
     const cnt = Number(e.count) || 0;
     const fromS = e.from, toS = e.to;
