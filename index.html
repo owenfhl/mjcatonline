@@ -6431,6 +6431,84 @@
     } catch (_) {}
   }
 
+  const MJ_FRIEND_BACKFILL_KEY = 'mj_friend_backfill_sent_v1';
+  let _mjBackfillRanThisSession = false;
+  function mjBackfillTwoWayFriends(force) {
+    if (!cloudRtdb || !cloudUser) return 0;
+    if (_mjBackfillRanThisSession && !force) return 0;
+    const myCode = ensureMyFriendCode();
+    if (!/^[A-Z0-9]{4,8}$/.test(myCode)) return 0;
+    _mjBackfillRanThisSession = true;
+    let sentMap = {};
+    try {
+      const raw = localStorage.getItem(MJ_FRIEND_BACKFILL_KEY);
+      if (raw) sentMap = JSON.parse(raw) || {};
+    } catch (_) { sentMap = {}; }
+    if (!sentMap[myCode] || typeof sentMap[myCode] !== 'object') sentMap[myCode] = {};
+    const mySent = sentMap[myCode];
+    const list = mjLoadFriends();
+    let pushed = 0;
+    list.forEach(f => {
+      const fc = String((f && f.code) || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!/^[A-Z0-9]{4,8}$/.test(fc) || fc === myCode || mySent[fc]) return;
+      try {
+        cloudRtdb.ref('mjInvites/' + fc).push({
+          kind: 'friend_add',
+          fromCode: myCode,
+          fromName: getMyPlayerName(),
+          fromFormId: state.currentFormId || 'k_fluffy',
+          createdAt: Date.now()
+        });
+        mySent[fc] = Date.now();
+        pushed++;
+      } catch (_) {}
+    });
+    if (pushed > 0) {
+      try { localStorage.setItem(MJ_FRIEND_BACKFILL_KEY, JSON.stringify(sentMap)); } catch (_) {}
+    }
+    return pushed;
+  }
+
+  const MJ_ROOM_CLEANUP_KEY = 'mj_room_cleanup_last_v1';
+  const MJ_STALE_ROOM_MS = 7 * 24 * 60 * 60 * 1000; // 7 日無更新視為舊房
+  let _mjCleanupScheduled = false;
+  function mjCleanupStaleRooms(force) {
+    if (!cloudRtdb || !cloudUser) return Promise.resolve(0);
+    const now = Date.now();
+    try {
+      const last = Number(localStorage.getItem(MJ_ROOM_CLEANUP_KEY) || 0);
+      if (!force && last > 0 && (now - last) < 24 * 60 * 60 * 1000) return Promise.resolve(0);
+      localStorage.setItem(MJ_ROOM_CLEANUP_KEY, String(now));
+    } catch (_) {}
+    const cutoff = now - MJ_STALE_ROOM_MS;
+    // 只查最舊 5 間（不下載整個 mjRooms），失敗靜默略過唔影響任何功能
+    return cloudRtdb.ref('mjRooms')
+      .orderByChild('updatedAt')
+      .endAt(cutoff)
+      .limitToFirst(5)
+      .once('value')
+      .then(snap => {
+        const val = snap && typeof snap.val === 'function' ? snap.val() : null;
+        if (!val || typeof val !== 'object') return 0;
+        let removed = 0;
+        Object.keys(val).forEach(k => {
+          if (!/^MJ[A-Z0-9]{4}$/.test(k)) return;
+          const r = val[k];
+          const ts = r && Number(r.updatedAt) ? Number(r.updatedAt) : 0;
+          if (ts > 0 && ts < cutoff) {
+            try { cloudRtdb.ref('mjRooms/' + k).remove().catch(() => {}); removed++; } catch (_) {}
+          }
+        });
+        return removed;
+      })
+      .catch(() => 0);
+  }
+  function mjScheduleStaleRoomCleanup() {
+    if (_mjCleanupScheduled) return;
+    _mjCleanupScheduled = true;
+    setTimeout(() => { mjCleanupStaleRooms(false); }, 10000);
+  }
+
   function mjStartInviteListener() {
     if (!cloudRtdb || !cloudUser) return;
     const code = ensureMyFriendCode();
@@ -6438,7 +6516,9 @@
     try {
       const ref = cloudRtdb.ref('mjInvites/' + code);
       _mjInviteUnsubRef = ref;
-      ref.limitToLast(1).on('child_added', (snap) => {
+      mjBackfillTwoWayFriends(false);
+      mjScheduleStaleRoomCleanup();
+      ref.limitToLast(12).on('child_added', (snap) => {
         const inv = snap.val();
         if (!inv || !inv.fromCode) return;
         const fromCode = String(inv.fromCode).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -6563,6 +6643,8 @@
   function mjAttachPresenceListeners() {
     mjDetachPresenceListeners();
     if (!cloudRtdb || !cloudUser) return;
+    const _fm = document.getElementById('mjFriendsModal');
+    if (!_fm || !_fm.classList.contains('open')) return;
     const list = mjLoadFriends();
     list.forEach(f => {
       const code = String(f.code || '').toUpperCase();
@@ -6733,9 +6815,6 @@
   let _mjFriendsOrigParent = null;
   let _mjFriendsOrigNext = null;
   function mjOpenFriendsModal() {
-    mjAttachPresenceListeners();
-    mjRenderGoogleAuthBox();
-    mjRenderFriendsList();
     const m = document.getElementById('mjFriendsModal');
     if (!m) return;
     const gameEl = document.getElementById('mjGame');
@@ -6753,6 +6832,9 @@
     }
     m.classList.add('open');
     m.setAttribute('aria-hidden', 'false');
+    mjRenderGoogleAuthBox();
+    mjRenderFriendsList();
+    mjAttachPresenceListeners();
   }
   function mjCloseFriendsModal() {
     mjDetachPresenceListeners();
@@ -9972,13 +10054,18 @@
     mjRenderFriendsList();
     if (cloudRtdb && cloudUser) {
       try {
+        const myCode = ensureMyFriendCode();
         cloudRtdb.ref('mjInvites/' + code).push({
           kind: 'friend_add',
-          fromCode: ensureMyFriendCode(),
+          fromCode: myCode,
           fromName: getMyPlayerName(),
           fromFormId: state.currentFormId || 'k_fluffy',
           createdAt: Date.now()
         });
+        const sentMap = JSON.parse(localStorage.getItem(MJ_FRIEND_BACKFILL_KEY) || '{}') || {};
+        if (!sentMap[myCode] || typeof sentMap[myCode] !== 'object') sentMap[myCode] = {};
+        sentMap[myCode][code] = Date.now();
+        localStorage.setItem(MJ_FRIEND_BACKFILL_KEY, JSON.stringify(sentMap));
       } catch (_) {}
     }
     sfx('click');
@@ -16336,6 +16423,7 @@ function mjSyncResumeRow() {
 
 function mjCloseRoom() {
   if (mjUnsub) { try { mjUnsub(); } catch (e) { /* ignore */ } mjUnsub = null; }
+  if (typeof window.mjDetachChatListener === 'function') { try { window.mjDetachChatListener(); } catch (e) { /* ignore */ } }
   if (mjTicker) { clearInterval(mjTicker); mjTicker = null; }
   mjBgmStop();
   const _ms = document.getElementById('mjSettings'); if (_ms) { _ms.classList.remove('show'); _ms.setAttribute('aria-hidden', 'true'); }
