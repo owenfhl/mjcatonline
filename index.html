@@ -3514,6 +3514,8 @@
   .mj-lobby-seat .mj-bot-badge{position:absolute;top:3px;right:3px;font-size:9px;font-weight:900;background:#0ea5e9;color:#fff;padding:1px 4px;border-radius:999px;}
   .mj-lobby-seat .mj-bot-rm{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.24);color:#fecaca;border:1px solid rgba(248,113,113,.5);cursor:pointer;font-family:inherit;font-weight:800;}
   .mj-lobby-seat .mj-bot-add-inline{font-size:10px;padding:3px 7px;border-radius:5px;background:linear-gradient(180deg,#bae6fd,#38bdf8);color:#082f49;border:1px solid #0369a1;cursor:pointer;font-family:inherit;font-weight:900;}
+  .mj-lobby-seat .mj-lobby-addfr{position:relative;font-size:10px;padding:3px 7px;border-radius:5px;background:linear-gradient(180deg,#bbf7d0,#22c55e);color:#052e16;border:1px solid #15803d;cursor:pointer;font-family:inherit;font-weight:900;margin-top:2px;touch-action:manipulation;}
+  .mj-lobby-seat .mj-lobby-addfr::after{content:"";position:absolute;inset:-4px -3px;}
   .mj-lobby-hint{font-size:.64em;color:#9fc7b5;text-align:center;margin:3px 0;}
   .mj-lobby-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px;}
   .mj-lobby-btns .mj-mini-btn{min-height:34px;font-size:.82em;padding:4px 14px;}
@@ -4190,12 +4192,18 @@
   }
   .mj-settings.show{display:flex;}
   .mj-set-card{
-    width:min(92%,400px);border-radius:8px;padding:12px 14px;
+    width:min(92%,440px);max-height:calc(var(--sh) - 18px);overflow:hidden;
+    border-radius:8px;padding:10px 14px;
     background:linear-gradient(180deg,#2d1d14 0%,#1a110c 100%);
     border:3px solid #f0c464;
     box-shadow:0 0 0 2px #26130b,0 10px 26px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,236,179,.28);
-    color:#fef3c7;display:flex;flex-direction:column;gap:10px;
+    color:#fef3c7;display:flex;flex-direction:column;gap:7px;
     animation:mjCardIn .2s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .mj-set-body{
+    overflow-y:auto;min-height:0;flex:1 1 auto;
+    display:flex;flex-direction:column;gap:7px;padding-right:2px;
+    -webkit-overflow-scrolling:touch;
   }
   .mj-set-head{
     display:flex;align-items:center;justify-content:space-between;
@@ -4204,7 +4212,7 @@
   }
   .mj-set-row{
     display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:7px 10px;border-radius:5px;
+    padding:6px 10px;border-radius:5px;flex:0 0 auto;
     background:rgba(0,0,0,.32);border:1.5px solid rgba(240,196,100,.24);
   }
   .mj-set-lbl{display:flex;flex-direction:column;gap:1px;min-width:0;}
@@ -4603,7 +4611,7 @@
       <button type="button" class="mj-entry-btn ghost" id="btnMjEntryStats">📊 本月戰績</button>
       <button type="button" class="mj-entry-btn ghost" id="btnMjEntryFriends">👥 好友／邀請</button>
       <button type="button" class="mj-entry-btn ghost" id="btnMjEntryRules">📖 牌例簡介</button>
-      <button type="button" class="mj-entry-btn ghost" id="btnMjEntrySettings">⚙️ 音效／震動</button>
+      <button type="button" class="mj-entry-btn ghost" id="btnMjEntrySettings">⚙️ 遊戲設定</button>
       <button type="button" class="mj-entry-btn ghost" id="btnMjEntryInstall" style="grid-column:1 / -1;">📲 加至主畫面教學（全螢幕）</button>
     </div>
     <div style="text-align:center;margin-top:8px;font-size:11px;line-height:1.45;color:rgba(254,243,199,0.78);font-weight:700;">
@@ -4802,48 +4810,42 @@
 
     <div class="mj-settings" id="mjSettings" aria-hidden="true">
       <div class="mj-set-card">
-        <div class="mj-set-head">
-          <span>⚙️ 麻雀設定</span>
+        <div class="mj-set-head" style="flex:0 0 auto;">
+          <span>⚙️ 遊戲設定</span>
           <button type="button" class="mj-mini-btn" id="btnMjSetCloseX" style="padding:2px 8px;min-height:26px;">✕</button>
         </div>
-        <div class="mj-set-row">
-          <div class="mj-set-lbl"><b>🎵 BGM 音量</b><small>背景音樂大細（含叮牌變奏）</small></div>
-          <div class="mj-set-range-wrap">
-            <input type="range" class="mj-set-range" id="mjSetBgmVol" min="0" max="100" step="5" value="80">
-            <span class="mj-set-val" id="mjSetBgmVal">80%</span>
+        <div class="mj-set-body">
+          <div class="mj-set-row">
+            <div class="mj-set-lbl"><b>🎵 BGM 音量</b><small>背景音樂大細（含叮牌變奏）</small></div>
+            <div class="mj-set-range-wrap">
+              <input type="range" class="mj-set-range" id="mjSetBgmVol" min="0" max="100" step="5" value="80">
+              <span class="mj-set-val" id="mjSetBgmVal">80%</span>
+            </div>
+          </div>
+          <div class="mj-set-row">
+            <div class="mj-set-lbl"><b>🀄 落牌音效</b><small>出牌、叮、天叮地叮落枱聲</small></div>
+            <button type="button" class="mj-set-toggle on" id="btnMjSetTileSfx">開啟</button>
+          </div>
+          <div class="mj-set-row">
+            <div class="mj-set-lbl"><b>📳 震動回饋</b><small>僅支援 Android（iOS 瀏覽器不支援）</small></div>
+            <button type="button" class="mj-set-toggle on" id="btnMjVib">開啟</button>
+          </div>
+          <div class="mj-set-row">
+            <div class="mj-set-lbl"><b>🔇 全部靜音</b><small>一鍵關閉麻雀 BGM 同落牌聲</small></div>
+            <button type="button" class="mj-set-toggle" id="btnMjSetMuteAll">關閉</button>
+          </div>
+          <div class="mj-set-row">
+            <div class="mj-set-lbl"><b>🔍 牌桌放大倍率</b><small>方便 iPad／電腦玩家（預設 100% 手機大小）</small></div>
+            <div class="mj-set-scale-group" id="mjSetScaleGroup">
+              <button type="button" class="mj-set-scale-btn on" data-mj-scale="1">100%</button>
+              <button type="button" class="mj-set-scale-btn" data-mj-scale="1.25">125%</button>
+              <button type="button" class="mj-set-scale-btn" data-mj-scale="1.5">150%</button>
+              <button type="button" class="mj-set-scale-btn" data-mj-scale="1.75">175%</button>
+              <button type="button" class="mj-set-scale-btn" data-mj-scale="2">200%</button>
+            </div>
           </div>
         </div>
-        <div class="mj-set-row">
-          <div class="mj-set-lbl"><b>🀄 落牌音效</b><small>出牌、叮、天叮地叮落枱聲</small></div>
-          <button type="button" class="mj-set-toggle on" id="btnMjSetTileSfx">開啟</button>
-        </div>
-        <div class="mj-set-row">
-          <div class="mj-set-lbl"><b>📳 震動回饋</b><small>僅支援 Android（iOS 瀏覽器不支援）</small></div>
-          <button type="button" class="mj-set-toggle on" id="btnMjVib">開啟</button>
-        </div>
-        <div class="mj-set-row">
-          <div class="mj-set-lbl"><b>🔇 全部靜音</b><small>一鍵關閉麻雀 BGM 同落牌聲</small></div>
-          <button type="button" class="mj-set-toggle" id="btnMjSetMuteAll">關閉</button>
-        </div>
-        <div class="mj-set-row">
-          <div class="mj-set-lbl"><b>🤖 電腦難度</b><small>只用公開資訊・地獄為最高期望值高手 AI</small></div>
-          <div class="mj-set-scale-group" id="mjSetBotDiffGroup">
-            <button type="button" class="mj-set-scale-btn" data-mj-diff="easy">初級</button>
-            <button type="button" class="mj-set-scale-btn" data-mj-diff="hard">高級</button>
-            <button type="button" class="mj-set-scale-btn on" data-mj-diff="hell">地獄</button>
-          </div>
-        </div>
-        <div class="mj-set-row">
-          <div class="mj-set-lbl"><b>🔍 牌桌放大倍率</b><small>方便 iPad／電腦玩家（預設 100% 手機大小）</small></div>
-          <div class="mj-set-scale-group" id="mjSetScaleGroup">
-            <button type="button" class="mj-set-scale-btn on" data-mj-scale="1">100%</button>
-            <button type="button" class="mj-set-scale-btn" data-mj-scale="1.25">125%</button>
-            <button type="button" class="mj-set-scale-btn" data-mj-scale="1.5">150%</button>
-            <button type="button" class="mj-set-scale-btn" data-mj-scale="1.75">175%</button>
-            <button type="button" class="mj-set-scale-btn" data-mj-scale="2">200%</button>
-          </div>
-        </div>
-        <div class="mj-set-foot">
+        <div class="mj-set-foot" style="flex:0 0 auto;">
           <button type="button" class="mj-mini-btn" id="btnMjSetDone">完成</button>
         </div>
       </div>
@@ -6126,6 +6128,7 @@
   let _mjPresenceCache = {};
   let _mjPresenceUnsubs = [];
   let _mjInviteUnsubRef = null;
+  let _mjInviteListenCode = '';
   let _mjCurrentInvite = null;
   let _mjPresenceStarted = false;
 
@@ -6437,13 +6440,13 @@
   }
 
   const MJ_FRIEND_BACKFILL_KEY = 'mj_friend_backfill_sent_v1';
-  let _mjBackfillRanThisSession = false;
+  let _mjBackfillRanForCode = '';
   function mjBackfillTwoWayFriends(force) {
     if (!cloudRtdb || !cloudUser) return 0;
-    if (_mjBackfillRanThisSession && !force) return 0;
     const myCode = ensureMyFriendCode();
     if (!/^[A-Z0-9]{4,8}$/.test(myCode)) return 0;
-    _mjBackfillRanThisSession = true;
+    if (_mjBackfillRanForCode === myCode && !force) return 0;
+    _mjBackfillRanForCode = myCode;
     let sentMap = {};
     try {
       const raw = localStorage.getItem(MJ_FRIEND_BACKFILL_KEY);
@@ -6517,10 +6520,16 @@
   function mjStartInviteListener() {
     if (!cloudRtdb || !cloudUser) return;
     const code = ensureMyFriendCode();
-    if (_mjInviteUnsubRef) return;
+    if (_mjInviteUnsubRef && _mjInviteListenCode === code) return;
+    if (_mjInviteUnsubRef) {
+      try { _mjInviteUnsubRef.off(); } catch (_) {}
+      _mjInviteUnsubRef = null;
+      _mjInviteListenCode = '';
+    }
     try {
       const ref = cloudRtdb.ref('mjInvites/' + code);
       _mjInviteUnsubRef = ref;
+      _mjInviteListenCode = code;
       mjBackfillTwoWayFriends(false);
       mjScheduleStaleRoomCleanup();
       ref.limitToLast(12).on('child_added', (snap) => {
@@ -6701,7 +6710,8 @@
     box.innerHTML = list.map(f => {
       const code = String(f.code || '').toUpperCase();
       const pres = _mjPresenceCache[code];
-      const online = !!(pres && pres.online && (Date.now() - (Number(pres.lastSeen) || 0) < 15 * 60 * 1000));
+      const _onlMaxMs = (pres && pres.roomCode) ? (60 * 60 * 1000) : (15 * 60 * 1000);
+      const online = !!(pres && pres.online && (Date.now() - (Number(pres.lastSeen) || 0) < _onlMaxMs));
       const nm = (pres && pres.name) || f.name || code;
       const note = f.note ? String(f.note).trim() : '';
       const nmLabel = note ? (nm + '（' + note + '）') : nm;
@@ -18753,18 +18763,23 @@ function mjLobbyHTML(room) {
   const seats = room.seats || [];
   const wins = ['東', '南', '西', '北'];
   const isHost = mjIsHost(room);
+  const myCodeUp = String((typeof ensureMyFriendCode === 'function' ? ensureMyFriendCode() : '') || '').trim().toUpperCase();
+  const friendSet = new Set((typeof mjLoadFriends === 'function' ? mjLoadFriends() : []).map(f => String((f && f.code) || '').trim().toUpperCase()));
   let seatHtml = '';
   for (let i = 0; i < 4; i++) {
     const s = seats[i];
     const filled = !!(s && s.code);
     if (filled) {
       const bot = mjIsBot(s);
+      const sCodeUp = String(s.code || '').trim().toUpperCase();
+      const canAddFr = !bot && sCodeUp && sCodeUp !== myCodeUp && !friendSet.has(sCodeUp);
       const nm = escapeHtml(mjShort(s.playerName || s.catName || s.code, 9));
       seatHtml += '<div class="mj-lobby-seat taken">' +
         (bot ? ('<span class="mj-bot-badge">🤖 ' + (MJ_BOT_DIFF_LABELS[mjGetSeatBotDiff(room, i)] || '地獄') + '</span>') : '') +
         '<canvas width="72" height="72" data-ava="' + escapeHtml(s.formId || 'k_fluffy') + '"></canvas>' +
         '<span class="nm">' + nm + '</span>' +
         '<span class="wt">' + wins[i] + '位' + (i === mjHostSeat(room) ? '・房主' : '') + '</span>' +
+        (canAddFr ? ('<button type="button" class="mj-lobby-addfr" data-mj="addLobbyFriend" data-code="' + escapeHtml(sCodeUp) + '" data-name="' + escapeHtml(String(s.playerName || s.catName || sCodeUp).slice(0, 16)) + '" data-form="' + escapeHtml(s.formId || 'k_fluffy') + '">＋ 加好友</button>') : '') +
         (isHost && bot ? ('<button type="button" class="mj-bot-diff-btn d-' + mjGetSeatBotDiff(room, i) + '" data-mj="cycleBotDiff" data-seat="' + i + '" title="點擊切換難度">' + (MJ_BOT_DIFF_LABELS[mjGetSeatBotDiff(room, i)] || '地獄') + ' ↻</button><button type="button" class="mj-bot-rm" data-mj="rmBot" data-seat="' + i + '">移除</button>') : '') +
         '</div>';
     } else {
@@ -19184,6 +19199,40 @@ function mjBindEvents() {
     }
     if (act === 'cycleBotDiff') { mjActCycleBotDiff(Number(t.dataset.seat)); return; }
     if (act === 'friends') { if (typeof window.mjOpenFriendsModal === 'function') window.mjOpenFriendsModal(); return; }
+    if (act === 'addLobbyFriend') {
+      const fCode = String(t.dataset.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const fName = String(t.dataset.name || fCode).trim().slice(0, 16) || fCode;
+      const fForm = String(t.dataset.form || 'k_fluffy');
+      const myCode = (typeof ensureMyFriendCode === 'function') ? String(ensureMyFriendCode() || '').trim().toUpperCase() : '';
+      if (!/^[A-Z0-9]{4,8}$/.test(fCode) || fCode === myCode) return;
+      const list = (typeof mjLoadFriends === 'function') ? mjLoadFriends() : [];
+      if (!list.some(x => String((x && x.code) || '').trim().toUpperCase() === fCode)) {
+        list.push({ code: fCode, name: fName, formId: fForm });
+        if (typeof mjSaveFriends === 'function') mjSaveFriends(list);
+      }
+      if (cloudRtdb && cloudUser && myCode) {
+        try {
+          cloudRtdb.ref('mjInvites/' + fCode).push({
+            kind: 'friend_add',
+            fromCode: myCode,
+            fromName: (typeof getMyPlayerName === 'function') ? getMyPlayerName() : myCode,
+            fromFormId: (typeof state !== 'undefined' && state && state.currentFormId) ? state.currentFormId : 'k_fluffy',
+            createdAt: Date.now()
+          });
+          const sentMap = JSON.parse(localStorage.getItem('mj_friend_backfill_sent_v1') || '{}') || {};
+          if (!sentMap[myCode] || typeof sentMap[myCode] !== 'object') sentMap[myCode] = {};
+          sentMap[myCode][fCode] = Date.now();
+          localStorage.setItem('mj_friend_backfill_sent_v1', JSON.stringify(sentMap));
+        } catch (_) {}
+      }
+      if (mjRoom && mjRoom.status === 'lobby') {
+        const _lb = mjEl('mjLobby');
+        if (_lb && mjSetHTML(_lb, mjLobbyHTML(mjRoom))) mjDrawAvatars();
+      }
+      if (typeof sfx === 'function') sfx('coin');
+      if (typeof showToast === 'function') showToast('🤝 已加 ' + fName + ' 為好友，並已通知對方！');
+      return;
+    }
     if (act === 'addBot') { mjActAddBot(Number(t.dataset.seat), mjGetBotDifficulty()); return; }
     if (act === 'fillBots') { mjActFillBots(mjGetBotDifficulty()); return; }
     if (act === 'rmBot') { mjActRemoveBot(Number(t.dataset.seat)); return; }
