@@ -14325,6 +14325,7 @@ function mjFinishCandidates(best, guluCand, normalCand) {
       let bTot = 0;
       Object.keys(bs).forEach(k => {
         if (!bs[k]) return;
+        if (i > 0) return; // 雙食嚦咕：所有場況加番（自摸／叮／叮即／搶槓／雙響／三響／海底／河底）去重只計一次
         bTot += bs[k];
         vDetail.push({ id: k, name: (v.label || '') + '・' + (MJ_BONUS_LABEL[k] || k), fan: bs[k], cat: '加番' });
       });
