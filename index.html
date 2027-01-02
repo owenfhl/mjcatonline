@@ -10308,8 +10308,8 @@ FAN_TABLE.forEach(f => FAN_MAP[f.id] = f);
 const MAX_ONLY_GROUPS = [
   ['pairPong', 'realSingle', 'fakeSingle'],
   ['realSingle', 'fullHelp'],
-  ['closedHand', 'closedDing', 'closedSelfDraw', 'kanKanWu'],
-  ['closedDing', 'ding'],
+  ['closedHand', 'closedSelfDraw', 'kanKanWu'],
+  ['closedHand', 'fiveHidden'],
   ['closedSelfDraw', 'selfDraw'],
   ['selfDraw', 'kanKanWu'],
   ['threeHidden', 'fourHidden', 'fiveHidden', 'kanKanWu'],
@@ -12427,12 +12427,12 @@ function applyToggleBonusLogic(key, targetDetail = baseResultDetail) {
     if (bonusState.ding !== undefined) {
       delete bonusState.ding;
     } else {
-      const isMustClosed = checkFanInDetail(targetDetail, 'sixteenNoMatch') || checkFanInDetail(targetDetail, 'thirteenOrphan') || checkFanInDetail(targetDetail, 'luckyGulu') || checkFanInDetail(targetDetail, 'kanKanWu');
+      const isMustClosed = checkFanInDetail(targetDetail, 'sixteenNoMatch') || checkFanInDetail(targetDetail, 'thirteenOrphan') || checkFanInDetail(targetDetail, 'luckyGulu') || checkFanInDetail(targetDetail, 'kanKanWu') || checkFanInDetail(targetDetail, 'fiveHidden');
       if (isMustClosed) {
-        bonusState.ding = 5;
+        bonusState.ding = 10; // 必定門清：門清叮(5) + 叮(5) = 10番（唔另計門清5番）
       } else {
         const isClosed = checkFanInDetail(targetDetail, 'closedHand') || checkFanInDetail(targetDetail, 'closedSelfDraw');
-        bonusState.ding = isClosed ? 10 : 5;
+        bonusState.ding = isClosed ? 10 : 5; // 一般門清：門清(5) + 門清叮(5) + 叮(5) = 15番
       }
     }
     return;
@@ -14468,12 +14468,19 @@ function mjAfterDiscard(room, game, seat, tileId) {
   game.lastDiscard = { seat: seat, tile: tileId, ts: nowTs };
   game.drawn = null;
   game.deadline = 0;
+  // 第 4 家打牌時追牌結果已確定：即刻執行罰分，唔好等到所有人「過」或者被上碰槓清零
+  let chaseCheckedNow = false;
+  if (game.chase && Array.isArray(game.chase.seats) && game.chase.seats.length === 3) {
+    mjCheckChase(room, game, seat, tileId);
+    chaseCheckedNow = true;
+  }
   const others = mjActiveSeats(room).filter(s => s !== seat);
   const nextSeat = mjNextSeat(room, seat);
   // 暫設 game.claim 以令 mjClaimCapability 正確判斷 passLock（過水）及 mjIsDingSeat（已宣叮）
   const prevPhase = game.phase;
   game.phase = 'claim';
   game.claim = { seat: seat, tile: tileId, createdAt: nowTs, deadline: nowTs + MJ_CLAIM_MS, claims: {} };
+  if (chaseCheckedNow) game.claim._chaseChecked = true;
   let any = false;
   others.forEach(s => {
     const o = mjClaimCapability(room, game, s, tileId);
@@ -14483,7 +14490,7 @@ function mjAfterDiscard(room, game, seat, tileId) {
   if (!any) {
     game.claim = null;
     game.phase = prevPhase;
-    mjCheckChase(room, game, seat, tileId);
+    if (!chaseCheckedNow) mjCheckChase(room, game, seat, tileId);
     mjPassTurn(room, game, seat);
   }
 }
@@ -14852,7 +14859,7 @@ function mjDoResolveClaim(room, game) {
   const tc = byType('chow')[0];
   if (tc != null && mjNextSeat(room, c.seat) === tc) { mjApplyClaimMeld(room, game, tc, c, 'chow'); return true; }
   game.claim = null;
-  mjCheckChase(room, game, c.seat, c.tile);
+  if (!c._chaseChecked) mjCheckChase(room, game, c.seat, c.tile);
   mjPassTurn(room, game, c.seat);
   return true;
 }
@@ -15007,6 +15014,7 @@ function mjActKongAdded(tile) {
     hand.splice(hi, 1);
     meld.type = 'kong_added';
     game.drawn = null;
+    game.chase = { tile: null, seats: [] };
     game.log.push(mjSeatName(room, my) + ' 加槓 ' + mjTileText(tile));
     const others = mjActiveSeats(room).filter(s => s !== my);
     const canRob = others.some(s => mjCanWinWith(room, game, s, tile, false));
