@@ -14464,6 +14464,7 @@ function mjPassTurn(room, game, fromSeat) {
 
 function mjAfterDiscard(room, game, seat, tileId) {
   const nowTs = Date.now();
+  game.justPongSeat = -1;
   game.lastDiscard = { seat: seat, tile: tileId, ts: nowTs };
   game.drawn = null;
   game.deadline = 0;
@@ -14513,6 +14514,7 @@ function mjApplyClaimMeld(room, game, seat, c, kind) {
     for (let i = 0; i < 2; i++) { const k = hand.indexOf(tile); if (k >= 0) hand.splice(k, 1); }
     melds.push({ type: 'pong', tile: tile, from: from });
     game.chowBan = null;
+    game.justPongSeat = seat;
     game.turn = seat; game.phase = 'discard'; game.drawn = null; game.claim = null; game.robKong = null;
     game.deadline = Date.now() + mjDiscardMs(room);
     game.log.push(mjSeatName(room, seat) + ' 碰 ' + mjTileText(tile));
@@ -14522,6 +14524,7 @@ function mjApplyClaimMeld(room, game, seat, c, kind) {
     for (let i = 0; i < 3; i++) { const k = hand.indexOf(tile); if (k >= 0) hand.splice(k, 1); }
     melds.push({ type: 'kong_open', tile: tile, from: from });
     game.chowBan = null;
+    game.justPongSeat = -1;
     game.claim = null; game.robKong = null; game.drawn = null; game.turn = seat;
     game.log.push(mjSeatName(room, seat) + ' 明槓 ' + mjTileText(tile));
     if (!Array.isArray(game.chainKong)) game.chainKong = [0, 0, 0, 0];
@@ -14538,6 +14541,7 @@ function mjApplyClaimMeld(room, game, seat, c, kind) {
     melds.push({ type: 'chow', tile: tile, tiles: tiles3, from: from });
     const banTiles = mjComputeChowBan(tile, pair);
     game.chowBan = banTiles.length ? { seat: seat, tiles: banTiles } : null;
+    game.justPongSeat = -1;
     game.turn = seat; game.phase = 'discard'; game.drawn = null; game.claim = null; game.robKong = null;
     game.deadline = Date.now() + mjDiscardMs(room);
     game.log.push(mjSeatName(room, seat) + ' 上 ' + mjTileText(tile));
@@ -14631,7 +14635,29 @@ function mjFinishWin(room, game, opt) {
 
     const fan = mjCalcFan(room, game, w, opt.tile, opt.selfDraw, keys);
     let extraPts = 0;
-    const detail = (fan.detail || []).slice();
+    let detail = (fan.detail || []).slice();
+    // 天地人糊：不計門清及自摸；天叮／地叮：不計門清，但照計門清自摸
+    const _hasTDHSpecial = special.some(sk => sk === 'heavenWin' || sk === 'earthWin' || sk === 'humanWin');
+    const _hasDingSpecial = special.some(sk => sk === 'tianDing' || sk === 'deiDing');
+    if (_hasTDHSpecial) {
+      detail = detail.filter(d => {
+        if (!d) return false;
+        if (d.id === 'closedHand' || d.id === 'closedDing' || d.id === 'closedSelfDraw' || d.id === 'selfDraw') {
+          extraPts -= (Number(d.fan) || 0);
+          return false;
+        }
+        return true;
+      });
+    } else if (_hasDingSpecial) {
+      detail = detail.filter(d => {
+        if (!d) return false;
+        if (d.id === 'closedHand' || d.id === 'closedDing') {
+          extraPts -= (Number(d.fan) || 0);
+          return false;
+        }
+        return true;
+      });
+    }
     special.forEach(sk => {
       const sv = MJ_SPECIAL_FAN[sk] || 0;
       if (sv > 0) {
@@ -14835,6 +14861,7 @@ function mjDoDrawTx(room, game) {
   if (!game || game.phase !== 'draw') return false;
   const seat = game.turn;
   game.dingFresh[seat] = false;
+  game.justPongSeat = -1;
   if (!Array.isArray(game.chainFlower)) game.chainFlower = [0, 0, 0, 0];
   if (!Array.isArray(game.chainKong)) game.chainKong = [0, 0, 0, 0];
   game.chainFlower[seat] = 0;
@@ -14940,6 +14967,7 @@ function mjActKongClosed(tile) {
   const my = mjMySeat;
   mjTx((room, game) => {
     if (!game || game.phase !== 'discard' || game.turn !== my) return false;
+    if (game.justPongSeat === my) return false;
     const hand = game.hands[my] || [];
     if (hand.filter(x => x === tile).length < 4) return false;
     for (let i = 0; i < 4; i++) { const k = hand.indexOf(tile); if (k >= 0) hand.splice(k, 1); }
@@ -14970,6 +14998,7 @@ function mjActKongAdded(tile) {
   const my = mjMySeat;
   mjTx((room, game) => {
     if (!game || game.phase !== 'discard' || game.turn !== my) return false;
+    if (game.justPongSeat === my) return false;
     const hand = game.hands[my] || [];
     const meld = (game.melds[my] || []).find(m => m.type === 'pong' && m.tile === tile);
     if (!meld) return false;
@@ -16881,7 +16910,7 @@ function mjHostTick() {
         const hand = g.hands[s] || [];
         if (hand.length === 0) { mjFinishDrawGame(r, g); return true; }
         // 強化電腦：依難度與場況決定係咪暗槓（每家收 5 番，唔破壞大牌／唔在尾盤高危亂槓）
-        if (isBotS && !mjIsDingSeat(g, s) && mjWallLeft(g) >= 8) {
+        if (isBotS && !mjIsDingSeat(g, s) && g.justPongSeat !== s && mjWallLeft(g) >= 8) {
           const hCnt = {};
           hand.forEach(x => { hCnt[x] = (hCnt[x] || 0) + 1; });
           const ckTile = Object.keys(hCnt).find(x => hCnt[x] === 4);
@@ -18744,18 +18773,20 @@ function mjActionsHTML(room, game, my) {
     }
     if (!isDingMe) {
       const hand = game.hands[my] || [];
-      const seen = {};
-      hand.forEach(id => {
-        if (seen[id]) return;
-        seen[id] = 1;
-        const cnt = hand.filter(x => x === id).length;
-        if (cnt >= 4) parts.push('<button type="button" class="mj-act kong" data-mj="kongClosed" data-id="' + id + '">暗槓 ' + mjTileText(id) + '</button>');
-      });
-      (game.melds[my] || []).forEach(m => {
-        if (m.type === 'pong' && hand.indexOf(m.tile) >= 0) {
-          parts.push('<button type="button" class="mj-act kong" data-mj="kongAdded" data-id="' + m.tile + '">加槓 ' + mjTileText(m.tile) + '</button>');
-        }
-      });
+      if (game.justPongSeat !== my) {
+        const seen = {};
+        hand.forEach(id => {
+          if (seen[id]) return;
+          seen[id] = 1;
+          const cnt = hand.filter(x => x === id).length;
+          if (cnt >= 4) parts.push('<button type="button" class="mj-act kong" data-mj="kongClosed" data-id="' + id + '">暗槓 ' + mjTileText(id) + '</button>');
+        });
+        (game.melds[my] || []).forEach(m => {
+          if (m.type === 'pong' && hand.indexOf(m.tile) >= 0) {
+            parts.push('<button type="button" class="mj-act kong" data-mj="kongAdded" data-id="' + m.tile + '">加槓 ' + mjTileText(m.tile) + '</button>');
+          }
+        });
+      }
       const isFirstDraw = ((game.drawCount && game.drawCount[my]) || 0) === 1 && (game.meldCount || 0) === 0;
       const dingLabel = (isFirstDraw && !(game.tianDing && game.tianDing[my]))
         ? (mjDingMode ? '地叮 +50✔' : '地叮 +50')
